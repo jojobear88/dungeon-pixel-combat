@@ -1,0 +1,111 @@
+// Menus: home, stage map, team select with upgrades, and the result sheet.
+{
+const { HEROES, ELEMENTS, CLASSES } = CAST, G = window.GAME, $ = s => document.querySelector(s), num = n => n.toLocaleString('vi-VN');
+for (const [id, rare] of [['kosu', 5], ['jinpei', 6], ['karma', 4], ['miella', 4]]) HEROES[id].rare = rare;
+const IDS = Object.keys(HEROES), STAR = r => `${r} sao`;
+const SCREENS = ['#home', '#map', '#team', '#result'];
+let pending = null, picked = null, show = null, showT = 0, showN = 0, filter = 'all';
+
+function open(id) { for (const s of SCREENS) $(s).hidden = s !== id; document.body.classList.toggle('sheet', id === '#map' || id === '#team'); document.querySelectorAll('.gold').forEach(e => { e.textContent = `${num(META.s.gold)} vàng`; }); }
+const next = () => Math.min(META.STAGES, META.s.stage + 1), stageName = n => `${Math.ceil(n / META.PER)}-${(n - 1) % META.PER + 1}`;
+
+// ---------- portraits: drawn once each, a few per frame ----------
+const faces = {}, queue = [];
+function face(id) { if (!faces[id]) { faces[id] = canvas(44, 44); queue.push(id); } return faces[id]; }
+function drawFace(id) { const kit = HEROES[id]; G.bust(G.rigged(kit, kit.k), 1.7, 18); const g = faces[id].getContext('2d'); g.drawImage(R.cv, OX - 22, OY - 66, 44, 44, 0, 0, 44, 44); document.querySelectorAll(`canvas[data-face=${id}]`).forEach(stampFace); }
+function stampFace(c) { const g = c.getContext('2d'); g.clearRect(0, 0, 44, 44); g.drawImage(face(c.dataset.face), 0, 0); }
+const faceTag = id => `<canvas data-face="${id}" width="44" height="44" style="--c:${HEROES[id].hue}"></canvas>`;
+const paintFaces = root => root.querySelectorAll('canvas[data-face]').forEach(stampFace);
+
+// ---------- home ----------
+function home() {
+  const n = next(), done = META.s.stage >= META.STAGES; pending = null; open('#home');
+  $('#play').textContent = META.s.stage ? (done ? 'Đánh lại màn cuối' : `Tiếp tục màn ${stageName(n)}`) : 'Vào màn đầu tiên';
+  $('#endless').textContent = META.s.best ? `Vô tận (kỷ lục đợt ${META.s.best})` : 'Vô tận';
+  $('#own').textContent = `Đội hình (${Object.keys(META.s.heroes).length}/${IDS.length})`;
+  $('#kept').hidden = META.kept;
+}
+$('#play').onclick = () => pick({ mode: 'stage', n: next() });
+$('#maps').onclick = () => map(); $('#own').onclick = () => { pending = null; team(); };
+$('#endless').onclick = () => pick({ mode: 'endless', from: META.checkpoint });
+document.querySelectorAll('.back').forEach(b => { b.onclick = () => home(); });
+
+// ---------- stage map ----------
+function map() {
+  open('#map'); const at = next();
+  $('#regions').innerHTML = META.REGIONS.map((r, i) => { const T = THEMES[r.id], open_ = META.s.stage >= i * META.PER; return `<section style="background:${T.grass[i === 2 ? 0 : 1]};--tile:${T.tiles[3]};--joint:${T.joint}"><div class="info"><h2>${r.name}</h2><p>${open_ ? `Trùm: ${r.bossName}` : `Vượt màn ${i}-${META.PER} để mở`}</p></div><ol>${Array.from({ length: META.PER }, (_, k) => { const n = i * META.PER + k + 1, won = n <= META.s.stage, can = n <= META.s.stage + 1, gift = !won && META.GIFTS[n]; return `<li><button type="button" data-n="${n}" ${can ? '' : 'disabled'} class="${won ? 'won' : n === at ? 'now' : ''}"><b>${i + 1}-${k + 1}</b><span>${won ? 'Đã qua' : k === META.PER - 1 ? 'Trùm' : `Cấp ${META.stageLevel(n)}`}</span><em>${num(META.stageGold(n) * (won ? 1 : 2))} vàng</em>${gift ? `<i>${HEROES[gift].name}</i>` : ''}</button></li>`; }).join('')}</ol></section>`; }).join('');
+  $('#regions').querySelectorAll('button').forEach(b => { b.onclick = () => pick({ mode: 'stage', n: +b.dataset.n }); });
+  $('#regions .now')?.scrollIntoView({ block: 'center' });
+}
+
+// ---------- team select ----------
+function pick(p) { pending = p; team(); }
+const runOf = p => p.mode === 'stage' ? META.stage(p.n) : { mode: 'endless', from: p.from };
+function goText() { if (!pending) return 'Chọn màn'; return pending.mode === 'stage' ? `Vào màn ${stageName(pending.n)}` : `Vào từ đợt ${pending.from}`; }
+function team() {
+  open('#team'); picked = picked && HEROES[picked] ? picked : META.s.team[0];
+  $('#teamTitle').textContent = pending ? (pending.mode === 'stage' ? `Chọn đội cho màn ${stageName(pending.n)}` : 'Chọn đội cho Vô tận') : 'Đội hình';
+  const lvl = pending ? (pending.mode === 'stage' ? META.stageLevel(pending.n) : META.endlessWave(pending.from).level) : 0; $('#advice').textContent = lvl ? `Cấp nên có: ${lvl}` : '';
+  $('#start').textContent = goText(); $('#from').hidden = pending?.mode !== 'endless' || META.checkpoint < 2; if (pending?.mode === 'endless') $('#from').textContent = pending.from > 1 ? 'Đổi sang đợt 1' : `Đổi sang đợt ${META.checkpoint}`;
+  slots(); grid(); detail();
+}
+$('#from').onclick = () => { pending.from = pending.from > 1 ? 1 : META.checkpoint; team(); };
+$('#start').onclick = () => { if (!pending) return map(); const run = runOf(pending); $('#start').textContent = 'Đang mở cổng…'; setTimeout(() => G.begin(run), 30); };
+function slots() {
+  $('#slots').innerHTML = [0, 1, 2, 3].map(i => { const id = META.s.team[i]; return id ? `<button type="button" data-id="${id}" aria-label="${HEROES[id].name}, cấp ${META.level(id)}">${faceTag(id)}<span><b>${HEROES[id].name}</b>Cấp ${META.level(id)}</span></button>` : '<div>Còn trống</div>'; }).join('');
+  $('#slots').querySelectorAll('button').forEach(b => { b.onclick = () => choose(b.dataset.id); }); paintFaces($('#slots'));
+}
+function grid() {
+  const list = IDS.filter(id => filter === 'all' || (filter === 'own' ? META.has(id) : filter === 'new' ? !META.has(id) : HEROES[id].el === filter)).map((id, i) => [id, i]).sort((a, b) => META.has(b[0]) - META.has(a[0]) || a[1] - b[1]);
+  $('#grid').innerHTML = list.map(([id]) => { const h = HEROES[id], own = META.has(id), u = own ? null : META.unlock(id), t = META.s.team.indexOf(id); return `<button type="button" data-id="${id}" class="${own ? '' : 'off'}${t >= 0 ? ' in' : ''}" aria-pressed="${id === picked}">${faceTag(id)}<b>${h.name}</b><span>${own ? `Cấp ${META.level(id)}` : u.price ? `${num(u.price)}` : 'Phần thưởng'}</span></button>`; }).join('');
+  $('#grid').querySelectorAll('button').forEach(b => { b.onclick = () => choose(b.dataset.id); }); paintFaces($('#grid'));
+}
+function choose(id) { picked = id; $('#grid').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); detail(); if (innerWidth < 800) $('#team').scrollTo({ top: 0 }); }
+function note(t) { $('#hint').textContent = t || ''; }
+function refresh(t) { document.querySelectorAll('.gold').forEach(e => { e.textContent = `${num(META.s.gold)} vàng`; }); const y = $('#grid').scrollTop; slots(); grid(); $('#grid').scrollTop = y; detail(); note(t); }
+function detail() {
+  const id = picked, h = HEROES[id], own = META.has(id), l = META.level(id), inTeam = META.s.team.includes(id), pow = (h.pow || 1) * META.powerAt(l);
+  show = Object.assign(G.rigged(h, h.k), { show: 1, id, hero: 1, yaw: 24 }); showT = 0; showN = 0; $('#card').style.setProperty('--c', h.hue);
+  $('#who').textContent = h.name; $('#kin').textContent = h.kin.includes('sao') ? h.kin : `${STAR(h.rare)} · ${h.kin}`;
+  $('#stats').innerHTML = [['Máu', Math.round(h.hp * META.healthAt(l)), h.hp / 480], ['Sức đánh', Math.round(pow * 100), (h.pow || 1) / 1.4], ['Tốc độ', h.speed, h.speed / 150]].map(([a, v, q]) => `<div><dt>${a}</dt><dd>${num(v)}</dd><i style="width:${Math.min(100, q * 100)}%"></i></div>`).join('');
+  $('#arts').innerHTML = [['K', h.s1], ['L', h.s2], ['I', h.ult]].map(([k, a]) => `<li><kbd>${k}</kbd>${a.name}</li>`).join('');
+  const box = $('#acts'); note('');
+  if (!own) { const u = META.unlock(id); box.innerHTML = u.kind === 'buy' ? `<button type="button" class="big" id="buy" ${u.ok ? '' : 'disabled'}>Mời với ${num(u.price)} vàng</button>` : ''; note(u.text); if ($('#buy')) $('#buy').onclick = () => { if (META.buy(id)) refresh(`${h.name} đã gia nhập`); }; $('#lv').textContent = 'Chưa mở khoá'; return; }
+  $('#lv').textContent = `Cấp ${l}/${META.MAX}`;
+  const one = META.cost(l), ups = [['+1 cấp', 1], ['+10 cấp', 10], ['Nâng tối đa', 100]].map(([t, n]) => { const q = META.quote(id, n), ok = q.levels > 0; return `<button type="button" data-up="${n}" ${ok ? '' : 'disabled'}>${n > 1 && ok ? `+${q.levels} cấp` : t}<span>${num(ok ? q.gold : one)} vàng</span></button>`; });
+  box.innerHTML = (l < META.MAX ? `<div class="ups">${ups.join('')}</div>` : '') + `<button type="button" class="${inTeam ? 'alt' : 'big'}" id="join">${inTeam ? 'Rời đội' : 'Vào đội'}</button>`;
+  box.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { const n = META.upgrade(id, +b.dataset.up); if (n) refresh(`${h.name} lên cấp ${META.level(id)}`); }; });
+  $('#join').onclick = () => refresh(META.toggle(id));
+}
+$('#filter').innerHTML = [['all', 'Tất cả'], ['own', 'Đang có'], ['new', 'Chưa có'], ...Object.entries(ELEMENTS).map(([k, v]) => [k, `Hệ ${v[0]}`])].map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+$('#filter').onchange = e => { filter = e.target.value; grid(); };
+
+// ---------- save code ----------
+$('#copy').onclick = async () => { const c = $('#code'); c.value = META.code(); c.select(); try { await navigator.clipboard.writeText(c.value); $('#codeNote').textContent = 'Đã chép mã. Dán vào máy khác rồi bấm Nạp mã.'; } catch { $('#codeNote').textContent = 'Hãy bấm Ctrl+C để chép mã đang được chọn.'; } };
+$('#load').onclick = () => { if (META.load($('#code').value)) { picked = null; team(); $('#codeNote').textContent = 'Đã nạp tiến trình.'; } else $('#codeNote').textContent = 'Mã không đúng. Hãy chép lại toàn bộ mã.'; };
+
+// ---------- result ----------
+function result(r) {
+  open('#result'); const { run, win } = r, st = run.mode === 'stage', done = (run.wave || run.from) - (run.mode === 'endless' ? 1 : 0);
+  $('#resTitle').textContent = win ? `Đã qua ${run.name.toLowerCase()}` : st ? 'Cả đội gục ngã' : `Dừng ở đợt ${run.wave || run.from}`;
+  $('#resGold').textContent = r.gold ? `+${num(r.gold)} vàng` : 'Chưa có vàng';
+  $('#resNote').textContent = win ? (r.first ? 'Vượt lần đầu được thưởng gấp đôi.' : 'Mỗi lần đánh lại vẫn nhận đủ vàng của màn.') : st ? 'Nâng cấp nhân vật hoặc đổi đội rồi thử lại.' : `Kỷ lục: đợt ${META.s.best}. Vàng đã vào kho sau mỗi đợt.`;
+  $('#resNew').innerHTML = r.joined.map(id => `<div>${faceTag(id)}<span><b>${HEROES[id].name}</b>vừa gia nhập</span></div>`).join(''); paintFaces($('#resNew'));
+  const more = win && run.n < META.STAGES; $('#again').textContent = more ? `Sang màn ${stageName(run.n + 1)}` : win ? 'Xem bản đồ' : 'Đánh lại';
+  $('#again').onclick = () => { if (win && !more) return map(); G.begin(st ? META.stage(win ? run.n + 1 : run.n) : { mode: 'endless', from: run.from }); };
+  $('#toTeam').onclick = () => pick(st ? { mode: 'stage', n: more ? run.n + 1 : run.n } : { mode: 'endless', from: run.from }); $('#again').focus();
+}
+$('#toHome').onclick = () => home();
+
+// ---------- per frame while no fight is on ----------
+const stageCv = $('#show'), sg = stageCv.getContext('2d');
+function frame() {
+  for (let i = 0; i < 4 && queue.length; i++) drawFace(queue.shift());
+  if ($('#team').hidden || !show) return;
+  if (!show.anim && ++showT > 70) { showT = 0; const k = show.kit, l = [...k.combo, k.s1, k.s2]; G.play(show, l[showN++ % l.length], 'atk'); }
+  G.tickRig(show); G.paint(show); sg.clearRect(0, 0, 120, 104); sg.fillStyle = '#1a153055'; for (let j = -5; j <= 5; j++) { const w = Math.round(13 * Math.sqrt(1 - (j / 5.5) ** 2)); sg.fillRect(60 - w, 86 + j, w * 2, 1); } sg.drawImage(R.end(), 60 - OX, 86 - OY);
+}
+window.UI = { home, map, team, result, frame, hide() { for (const s of SCREENS) $(s).hidden = true; document.body.classList.remove('sheet'); },
+  key(e) { if (e.code === 'Escape' && $('#home').hidden) return home(); if (e.code !== 'Enter' || e.repeat || /BUTTON|SELECT|TEXTAREA|SUMMARY/.test(document.activeElement?.tagName)) return; const s = SCREENS.find(q => !$(q).hidden); $({ '#home': '#play', '#team': '#start', '#result': '#again' }[s] || '#none')?.click(); } };
+home(); G.launch();
+}

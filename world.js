@@ -9,12 +9,25 @@ function noise(x, y) {
 }
 const fbm = (x, y) => noise(x, y) * .55 + noise(x * 2.1 + 9, y * 2.1) * .28 + noise(x * 4.3, y * 4.3 + 5) * .17;
 const PLAZA = 188, ROAM = 262;
+// One look per region. Every arena shares the plaza; ground, stone, plants and air differ.
+const THEMES = {
+  forest: { back: '#14474a', grass: ['#14474a', '#1d5f55', '#2b7a5c', '#419161', '#62a866'], dirt: ['#7c5148', '#9b6a52', '#b98560', '#cfa074'], tiles: ['#9d97a3', '#aaa3a8', '#b8b0ae', '#c6bcb2', '#d6cab9'], joint: '#665f78', jointG: '#2f6a58', lit: '#e8dfce', moss: ['#2f7459', '#4b9360'], gold: ['#8f5c3a', '#d39a4c', '#f4cf7a'], teal: ['#175468', '#1f7484', '#32a0a4'], petals: ['#ffd9cf', '#ff9d85', '#fff3dc', '#8fe3dc'],
+    tree: 'leaf', leaf: ['#ee7f68', '#2f8d78', '#f2a86a', '#e4685f', '#3fa07c'], bark: '#5b4350', bush: ['#35927a', '#f08e74', '#4aa678'], rock: '#8e8aa0', cap: '#4c9468', stone: '#c0b6b4', ivy: '#3d8a62', vort: ['#0c2b4a', '#125a78', '#1f98a4', '#5fe0d2', '#e2fff2'], air: ['#fff6c9', '#9df0e2', '#5fc9c0'], wind: [9, 1] },
+  desert: { back: '#8a4f3c', grass: ['#a8623f', '#c27a48', '#d89356', '#e8ac68', '#f3c684'], dirt: ['#8a4f3c', '#a4603f', '#b87148', '#c98455'], tiles: ['#b88a6c', '#c89a78', '#d6aa86', '#e2bb96', '#eecca8'], joint: '#7c4a42', jointG: '#a8623f', lit: '#ffe6c2', moss: ['#c27a48', '#d89356'], gold: ['#1f6a74', '#2f9aa0', '#7fdcd0'], teal: ['#7a2f3c', '#a8443f', '#d0684a'], petals: ['#fff0c8', '#e07a4a', '#8fb86a', '#f7d79a'],
+    tree: 'cactus', leaf: ['#5a9a5c', '#3f8a68', '#7aa854', '#5a9a5c', '#4a8f60'], bark: '#7a4a3a', bush: ['#8fa052', '#c98a4a', '#a8a860'], rock: '#b5704c', cap: '#dc9a62', stone: '#dcae84', ivy: '#c27a48', vort: ['#4a1f3a', '#8a3a48', '#d0684a', '#f6b45b', '#fff0c0'], air: ['#ffe9bf', '#f3c684', '#d89356'], wind: [46, 0] },
+  ice: { back: '#5a86b8', grass: ['#6f9fd0', '#93bfe2', '#b8d8f0', '#d6eaf8', '#f0f8fd'], dirt: ['#5a86b8', '#74a2cc', '#8ab8dc', '#a4cce8'], tiles: ['#7d92bc', '#8ea4ca', '#a0b6d8', '#b4c8e4', '#cadbf0'], joint: '#51649a', jointG: '#a8cdea', lit: '#f4faff', moss: ['#d6eaf8', '#f0f8fd'], gold: ['#4a6ab8', '#6f9ce8', '#d8f4ff'], teal: ['#2c3f8c', '#3f63b8', '#5f94dc'], petals: ['#ffffff', '#c8ecff', '#a8b8f4', '#e2f6ff'],
+    tree: 'pine', leaf: ['#3f7f94', '#346c8c', '#4a8f9c', '#3a6f9a', '#457f8c'], bark: '#54506c', bush: ['#cfe8f8', '#8fc4e4', '#dff2fc'], rock: '#7f94c4', cap: '#eef8ff', stone: '#a9bcdc', ivy: '#eef8ff', vort: ['#1a2a68', '#2f54a8', '#5a98e0', '#a8e0fa', '#ffffff'], air: ['#ffffff', '#e2f6ff', '#c8ecff'], wind: [-16, -14] },
+  lava: { back: '#2a1a28', grass: ['#33202c', '#442934', '#56333a', '#6a3f40', '#7e4c46'], dirt: ['#c23a24', '#e85f28', '#ff8a2b', '#ffc24a'], tiles: ['#5c4a58', '#6b5662', '#7a636c', '#8a7076', '#9c8082'], joint: '#2c1c2a', jointG: '#e0502a', lit: '#c4a49a', moss: ['#c23a24', '#f0702f'], gold: ['#a83224', '#f0702f', '#ffc24a'], teal: ['#4a1628', '#7a2030', '#b03434'], petals: ['#ff8a2b', '#ffc24a', '#e0432a', '#8a5a58'],
+    tree: 'dead', leaf: ['#ff8a2b', '#e0432a', '#ffb03a', '#ff6a2b', '#e0432a'], bark: '#3a2834', bush: ['#6a3f40', '#a83a2c', '#54343c'], rock: '#5a4450', cap: '#e0552a', stone: '#86707a', ivy: '#e0552a', vort: ['#3a0f20', '#8a1f28', '#e0432a', '#ff9a34', '#fff0b0'], air: ['#ffe08a', '#ff8a2b', '#e0432a'], wind: [6, 30] },
+  void: { back: '#17102e', grass: ['#1d1438', '#291c4a', '#37275e', '#483474', '#5d468c'], dirt: ['#4a2f80', '#6440a4', '#8455c8', '#a872e8'], tiles: ['#4a4470', '#575080', '#655d90', '#756ca0', '#887eb4'], joint: '#221840', jointG: '#8a55d0', lit: '#b8a8e0', moss: ['#6440a4', '#a872e8'], gold: ['#8a2f7c', '#d0509c', '#ffa0cc'], teal: ['#160f34', '#2a1a58', '#432a80'], petals: ['#e0a0ff', '#8c7af0', '#ff8cc4', '#c4b4ff'],
+    tree: 'crystal', leaf: ['#a872e8', '#d0509c', '#7a78f0', '#c060e0', '#8c5ae0'], bark: '#2f2450', bush: ['#5d468c', '#8a3f9c', '#4a3f90'], rock: '#54487c', cap: '#a872e8', stone: '#7d72a8', ivy: '#a872e8', vort: ['#0c0620', '#3a1660', '#8a30b0', '#e070e0', '#ffe4ff'], air: ['#f0c4ff', '#a872e8', '#6a5ae0'], wind: [0, 12] },
+};
 
-function paintGround() {
+function paintGround(T) {
   const cv = canvas(GW, GH), g = cv.getContext('2d'), im = g.createImageData(GW, GH), o = new Uint32Array(im.data.buffer);
-  const grass = ramps(['#14474a', '#1d5f55', '#2b7a5c', '#419161', '#62a866']), dirt = ramps(['#7c5148', '#9b6a52', '#b98560', '#cfa074']);
-  const tiles = ['#9d97a3', '#aaa3a8', '#b8b0ae', '#c6bcb2', '#d6cab9'].map(px), joint = px('#665f78'), jointG = px('#2f6a58'), lit = px('#e8dfce'), moss = ramps(['#2f7459', '#4b9360']);
-  const gold = ramps(['#8f5c3a', '#d39a4c', '#f4cf7a']), teal = ramps(['#175468', '#1f7484', '#32a0a4']);
+  const grass = ramps(T.grass), dirt = ramps(T.dirt);
+  const tiles = T.tiles.map(px), joint = px(T.joint), jointG = px(T.jointG), lit = px(T.lit), moss = ramps(T.moss);
+  const gold = ramps(T.gold), teal = ramps(T.teal);
   const pick = (r, v, b) => r[clamp(Math.floor(v * r.length + (b - .5) * .9), 0, r.length - 1)];
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
     const X = x - GX, Z = (y - GY) / S, r = Math.hypot(X, Z), an = Math.atan2(Z, X), b = BAYER[(y & 3) * 4 + (x & 3)];
@@ -51,7 +64,7 @@ function paintGround() {
     const v = grass.indexOf(at), hi = grass[Math.min(4, v + 1)], lo = grass[Math.max(0, v - 1)];
     set(x, y, hi); set(x, y - 1, hi); set(x + 1, y, lo); if (i % 3) { set(x - 1, y - 1, hi); set(x + 2, y - 1, hi); set(x + 1, y + 1, lo); }
   }
-  const petals = ['#ffd9cf', '#ff9d85', '#fff3dc', '#8fe3dc'].map(px);
+  const petals = T.petals.map(px);
   for (let i = 0; i < 5200; i++) {
     const x = Math.random() * GW | 0, y = Math.random() * GH | 0;
     if (!green.has(o[y * GW + x]) || noise(x / 30 + 80, y / 22) < .6) continue;
@@ -62,28 +75,49 @@ function paintGround() {
 }
 
 const snap = k => { const c = canvas(RW, RH); c.getContext('2d').drawImage(R.end(), 0, 0); return c; };
-function paintTree(leaf, seed) {
-  const m = ramp(leaf), bark = ramp('#5b4350'), r = (i, a, b) => a + h2(seed, i) * (b - a);
-  R.begin(1, .55);
+function paintTree(leaf, seed, T) {
+  const m = ramp(leaf), bark = ramp(T.bark), r = (i, a, b) => a + h2(seed, i) * (b - a), I = rotY(0);
+  R.begin(1, T.tree === 'leaf' ? .55 : .3);
+  if (T.tree === 'cactus') {
+    const H = r(1, 40, 66), rib = q => Math.sin(Math.atan2(q[0], q[2]) * 9) > .55 ? ramp(T.leaf[(seed + 2) % 5]) : m;
+    for (let y = 4; y < H; y += 2) R.ell([0, y, 0], I, [8, 3, 8], rib, 1); R.ell([0, H, 0], I, [8, 7, 8], rib, 1); R.ball([0, H + 7, 1], 3, ramp('#f2789a'), 4);
+    for (const s of seed % 2 ? [-1, 1] : [1]) { const b = r(4 + s, 16, 28), t = b + r(7 + s, 14, 24); R.path([[s * 6, b, 1], [s * 18, b + 2, 2], [s * 19, t, 2]], 5.4, 5, m, 2); }
+    return snap();
+  }
+  if (T.tree === 'pine') {
+    R.limb([0, 0, 0], [0, 26, 0], 5, 4, bark, 1); const n = 5, sn = ramp('#eef8ff');
+    for (let i = 0; i < n; i++) { const y = 20 + i * 14, w = 25 - i * 4.4; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + i; R.limb([0, y + 11, 0], [Math.cos(a) * w, y - 3, Math.sin(a) * w], 6, 3, (t => t > .72 ? sn : m), 2 + i); } R.ball([0, y + 12, 0], 6, i % 2 ? sn : m, 2 + i); }
+    return snap();
+  }
+  if (T.tree === 'dead') {
+    R.path([[0, 0, 0], [r(1, -5, 5), 24, 0], [r(2, -9, 9), 50, 0]], 7, 3.4, bark, 1);
+    for (let i = 0; i < 7; i++) { const s = i % 2 ? 1 : -1, y = 20 + i * 5.5, x = r(i + 8, 12, 26) * s; R.path([[0, y, 0], [x * .6, y + 8, r(i, -5, 5)], [x, y + r(i + 20, 14, 26), 0]], 3, .8, t => t > .8 ? m : bark, 1); }
+    for (const s of [-1, 1]) R.limb([s * 2, 3, 2], [s * 12, 0, 5], 3.5, 1, bark, 1);
+    return snap();
+  }
+  if (T.tree === 'crystal') {
+    for (let i = 0; i < 7; i++) { const a = i * 2.4 + seed, d = i ? 9 : 0, h = i ? r(i, 24, 48) : r(9, 64, 84), l = i ? .32 : .04; const p = [Math.cos(a) * d, 0, Math.sin(a) * d * .7], q = [p[0] + Math.cos(a) * h * l, h, p[2]]; R.limb(p, mix3(p, q, .72), i ? 5 : 8, i ? 4.4 : 7, i % 2 ? m : ramp(T.leaf[(seed + i) % 5]), i + 1); R.limb(mix3(p, q, .72), q, i ? 4.4 : 7, .5, i % 2 ? m : ramp(T.leaf[(seed + i) % 5]), i + 1); }
+    return snap();
+  }
   R.path([[0, 0, 0], [r(1, -3, 3), 22, 0], [r(2, -6, 6), 46, 0]], 6.5, 4, bark, 1);
   for (const s of [-1, 1]) R.limb([s * 2, 3, 2], [s * 10, 0, 5], 3.5, 1, bark, 1);
   R.limb([0, 28, 0], [18, 52, 4], 3.5, 2, bark, 1); R.limb([0, 32, 0], [-18, 56, 0], 3.5, 2, bark, 1);
   for (let i = 0; i < 17; i++) { const a = i * 2.4, d = 6 + (i % 6) * 5; R.ell([Math.cos(a) * d * 1.15, 66 + r(i + 5, -9, 17) - d * .35, Math.sin(a) * d * .8], rotY(0), [r(i + 30, 12, 18), r(i + 60, 10, 14), 13], m, 2 + i % 3); }
   return snap();
 }
-function paintPillar(hgt, seed) {
-  const st = ramp('#c0b6b4'), gr = ramp('#3d8a62'), I = rotY(0);
+function paintPillar(hgt, seed, T) {
+  const st = ramp(T.stone), gr = ramp(T.ivy), li = ramp(T.lit), I = rotY(0);
   R.begin(1, .28);
   R.ell([0, 2, 0], I, [15, 4, 15], st, 1); R.ell([0, 6, 0], I, [12.5, 4, 12.5], st, 2);
   for (let y = 7; y < hgt; y += 1) { const f = y % 13 < 1; R.ell([0, y, 0], I, [f ? 8.2 : 9.4, 1.2, f ? 8.2 : 9.4], st, 3); }
-  R.ell([0, hgt, 0], I, [9.4, 1.4, 9.4], ramp('#ded3c4'), 4);
-  if (hgt > 50) { R.ell([0, hgt + 3, 0], I, [13, 3.6, 13], st, 5); R.ell([0, hgt + 7, 0], I, [15, 2.6, 15], ramp('#ded3c4'), 6); }
+  R.ell([0, hgt, 0], I, [9.4, 1.4, 9.4], li, 4);
+  if (hgt > 50) { R.ell([0, hgt + 3, 0], I, [13, 3.6, 13], st, 5); R.ell([0, hgt + 7, 0], I, [15, 2.6, 15], li, 6); }
   for (let i = 0; i < 9; i++) { const a = h2(seed, i) * 2.6 + .3; R.ell([Math.cos(a) * 9.5, 6 + h2(i, seed) * hgt * .75, Math.sin(a) * 9.5], I, [3.4, 3, 2.4], gr, 7); }
   return snap();
 }
-function paintRock(seed) {
-  R.begin(1, .5); const st = ramp('#8e8aa0'), I = rotY(seed * 40);
-  for (let i = 0; i < 5; i++) R.ell([(h2(seed, i) - .5) * 20, 3 + h2(i, seed) * 5, (h2(seed, i + 9) - .5) * 12], I, [6 + h2(i, 3) * 5, 5 + h2(i, 4) * 5, 6], i ? st : ramp('#4c9468'), i);
+function paintRock(seed, T) {
+  R.begin(1, .5); const st = ramp(T.rock), I = rotY(seed * 40);
+  for (let i = 0; i < 5; i++) R.ell([(h2(seed, i) - .5) * 20, 3 + h2(i, seed) * 5, (h2(seed, i + 9) - .5) * 12], I, [6 + h2(i, 3) * 5, 5 + h2(i, 4) * 5, 6], i ? st : ramp(T.cap), i);
   return snap();
 }
 function paintBush(c, seed) {
@@ -92,8 +126,8 @@ function paintBush(c, seed) {
   return snap();
 }
 // Eight frames of a stone ring with a turning vortex
-function paintPortal() {
-  const st = ramp('#aaa2b4'), gem = ramp('#66e6e0'), I = rotY(0), vort = ramps(['#0c2b4a', '#125a78', '#1f98a4', '#5fe0d2', '#e2fff2']);
+function paintPortal(T) {
+  const st = ramp(T.stone), gem = ramp(T.vort[3]), I = rotY(0), vort = ramps(T.vort);
   return [...Array(8)].map((_, f) => {
     R.begin(1, .3);
     for (const s of [-1, 1]) { R.ell([s * 40, 5, 0], I, [16, 7, 14], st, 1); R.ell([s * 42, 14, 0], I, [11, 6, 11], st, 2); }
@@ -108,11 +142,11 @@ function paintPortal() {
   });
 }
 
-function buildWorld() {
-  const trees = [['#ee7f68', 1], ['#2f8d78', 2], ['#f2a86a', 3], ['#e4685f', 4], ['#3fa07c', 5]].map(a => paintTree(...a));
-  const bushes = [['#35927a', 1], ['#f08e74', 2], ['#4aa678', 3]].map(a => paintBush(...a)), rocks = [1, 2, 3].map(paintRock);
+function buildWorld(id = 'forest') {
+  const T = THEMES[id], trees = T.leaf.map((c, i) => paintTree(c, i + 1, T));
+  const bushes = T.bush.map((c, i) => paintBush(c, i + 1)), rocks = [1, 2, 3].map(n => paintRock(n, T));
   const props = [], put = (cv, x, z, sh) => props.push({ cv, x, z, sh });
-  for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 6.283; put(paintPillar([70, 34, 62, 18, 70, 26, 48, 70][i], i + 1), Math.cos(a) * 212, Math.sin(a) * 212, 17); }
+  for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 6.283; put(paintPillar([70, 34, 62, 18, 70, 26, 48, 70][i], i + 1, T), Math.cos(a) * 212, Math.sin(a) * 212, 17); }
   for (let i = 0; i < 62; i++) {
     const a = i * 2.39996, r = 318 + h2(i, 3) * 200, x = Math.cos(a) * r, z = Math.sin(a) * r * 1.02;
     if (Math.abs(x) < 80 && z < 0 && z > -420) continue;
@@ -121,7 +155,7 @@ function buildWorld() {
   }
   for (let i = 0; i < 34; i++) { const a = i * 1.7 + 1, r = 278 + h2(i, 13) * 70, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 70 || Math.abs(z - 40) < 45) continue; put(i % 4 === 0 ? rocks[i % 3] : bushes[i % 3], x, z, 15); }
   const pillars = props.filter(p => p.sh === 17);
-  const portal = { frames: paintPortal(), x: 0, z: -258, sh: 46 };
+  const portal = { frames: paintPortal(T), x: 0, z: -258, sh: 46 };
   props.push(portal);
-  return { ground: paintGround(), props, pillars, portal };
+  return { id, back: T.back, vort: ramps(T.vort), air: ramps(T.air), wind: T.wind, ground: paintGround(T), props, pillars, portal };
 }

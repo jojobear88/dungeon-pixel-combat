@@ -202,6 +202,7 @@ function solve(p, yaw, dim) {
   J.H = add(J.N, app(J.HD, [0, dim.head, dim.hz || .8]));
   const w = p.wp * D2R, wa = p.wa * D2R;
   J.W = app(B, [Math.sin(wa) * Math.cos(w), Math.sin(w), Math.cos(wa) * Math.cos(w)]);
+  J.WL = app(B, [-Math.sin(wa) * Math.cos(w), Math.sin(w), Math.cos(wa) * Math.cos(w)]); // the off-hand blade mirrors the main one
   const hand = (a, r, h) => add(J.N, app(B, [Math.sin(a * D2R) * r, h, Math.cos(a * D2R) * r]));
   J.rs = add(J.N, app(J.TM, [-dim.sw, -1.6, 0])); J.ls = add(J.N, app(J.TM, [dim.sw, -1.6, 0]));
   [J.re, J.r] = ik(J.rs, hand(p.ra, p.rr, p.rh), dim.arm, dim.fore, app(J.TM, [-.7, -.7, -.5]));

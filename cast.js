@@ -46,7 +46,7 @@ const tailDir = (up, sway = 14) => (i, t) => [Math.sin(t * 2.4 - i * .7) * sway 
 // ---------- heroes ----------
 const HEROES = {
   kosu: {
-    name: 'Kosu', kin: 'Hổ · hệ Hỏa · kiếm', hue: '#f0742f', fx: ramps(['#fff6c9', '#ffd24f', '#ff8a2b', '#e0432a', '#8a1f3a']),
+    name: 'Kosu', el: 'fire', rare: 5, kin: 'Hổ · hệ Hỏa · kiếm', hue: '#f0742f', fx: ramps(['#fff6c9', '#ffd24f', '#ff8a2b', '#e0432a', '#8a1f3a']),
     hp: 320, speed: 118, reach: [3, 21], dim: DIM,
     stance: { ty: -28, hy: -22, tp: 7, ny: -4, ra: -78, rr: 10, rh: -9, la: 38, lr: 9, lh: -8, wa: -118, wp: -32, rfx: -5, rfz: -4, lfx: 4.5, lfz: 4 },
     chains: { tail: ['P', [0, -1, -4], 7, 3, tailDir(i => i < 2 ? -.7 : i < 5 ? .25 : 1.3), .16] },
@@ -102,7 +102,7 @@ const HEROES = {
   },
 
   jinpei: {
-    name: 'Jinpei', kin: 'Gấu · hệ Lôi · trượng', hue: '#6f8cff', fx: ramps(['#ffffff', '#c9ecff', '#74b4ff', '#6a63f0', '#37288f']),
+    name: 'Jinpei', el: 'thunder', rare: 6, kin: 'Gấu · hệ Lôi · trượng', hue: '#6f8cff', fx: ramps(['#ffffff', '#c9ecff', '#74b4ff', '#6a63f0', '#37288f']),
     hp: 420, speed: 100, reach: [10, 24], dim: { ...DIM, sw: 8.6, hw: 3.9, arm: 6.8, fore: 6.8, torso: 10, grip: -8, head: 8.6 },
     stance: { ty: -20, hy: -14, tp: 4, ra: -62, rr: 12, rh: -8, la: 64, lr: 11, lh: -10, wa: -20, wp: 76, rfx: -5.4, rfz: -3, lfx: 5.4, lfz: 3 },
     chains: { hoodL: ['N', [3, -2, 4], 2, 2.4, () => [.1, -1, .25], .2], hoodR: ['N', [-3, -2, 4], 2, 2.4, () => [-.1, -1, .25], .2] },
@@ -153,7 +153,7 @@ const HEROES = {
   },
 
   karma: {
-    name: 'Karma', kin: 'Sói · hệ Kim · găng tay', hue: '#e6ae4a', fx: ramps(['#ffffff', '#fff0b8', '#f6c65b', '#c98436', '#5f4a78']),
+    name: 'Karma', el: 'metal', rare: 4, kin: 'Sói · hệ Kim · găng tay', hue: '#e6ae4a', fx: ramps(['#ffffff', '#fff0b8', '#f6c65b', '#c98436', '#5f4a78']),
     hp: 340, speed: 122, reach: [2, 7], fists: 1, dim: DIM,
     stance: { ty: -34, hy: -28, tp: 9, ny: -4, y: -2.4, ra: -26, rr: 7.5, rh: -4, la: 14, lr: 10.5, lh: -3, wa: 0, wp: 0, rfx: -5, rfz: -5, lfx: 4.5, lfz: 5 },
     chains: { tail: ['P', [0, -1, -4], 5, 3, tailDir(i => i < 2 ? -.5 : .5), .16], scarf: ['N', [3, -1, -4], 5, 3, (i, t) => [Math.sin(t * 5 - i) * .25, -.55, -1], .1], scarf2: ['N', [-2, -1, -4], 4, 3, (i, t) => [Math.cos(t * 5 - i) * .25, -.75, -1], .1] },
@@ -205,7 +205,7 @@ const HEROES = {
   },
 
   miella: {
-    name: 'Miella', kin: 'Cáo · hệ Phong · thương', hue: '#4fc08d', fx: ramps(['#ffffff', '#dcffd8', '#86ecae', '#35b08c', '#1c5f73']),
+    name: 'Miella', el: 'wind', rare: 4, kin: 'Cáo · hệ Phong · thương', hue: '#4fc08d', fx: ramps(['#ffffff', '#dcffd8', '#86ecae', '#35b08c', '#1c5f73']),
     hp: 300, speed: 116, reach: [12, 27], dim: { ...DIM, sw: 5.6, hw: 2.7, torso: 9, grip: -9 },
     stance: { ty: -36, hy: -26, tp: 5, ny: -4, ra: -58, rr: 8.5, rh: -9, two: 1, wa: 24, wp: 8, rfx: -4, rfz: -4, lfx: 4, lfz: 4 },
     chains: {
@@ -268,26 +268,28 @@ const red = { k: px('#3a0a1c'), r: px('#ff4338'), y: px('#ffd36a') };
 const FOES = {
   slime: { name: 'Slime', hp: 80, r: 10, speed: 42, dmg: 14, range: 54, wind: .5, gib: ramps(['#c9ffe6', '#7be8c4', '#3fc7a2', '#1f7c7a']),
     draw(e) {
-      const q = e.squash, B = rotY(e.yaw), w = 12.5 * (1 + (1 - q) * .5), h = 8.6 * q, m = e.alt ? M.slime2 : M.slime;
+      const P = e.P ||= { ...M, ...e.pal };
+      const q = e.squash, B = rotY(e.yaw), w = 12.5 * (1 + (1 - q) * .5), h = 8.6 * q, m = e.alt ? P.slime2 : P.slime;
       R.ell([0, h * .8, 0], B, [w, h, w], p => p[1] > .45 && p[0] < -.1 && p[0] > -.5 && p[2] > .1 ? ramps(['#ffffff', '#ffffff', '#ffffff', '#ffffff']) : m, 1);
       R.ball(add([0, h * 1.75, 0], app(B, [Math.sin(e.time * 6), 0, -2])), 2.6, m, 1);
       for (const s of [-1, 1]) { const p = add([0, h * .8, 0], app(B, [s * 4.4, 0, w * .9])); if (app(B, [s * .4, 0, 1])[2] > .1) R.stamp(p, e.state === 'wind' ? ['k ', 'kk', 'rk'].map(r => s * B[0][0] < 0 ? r : r[1] + r[0]) : ['wk', 'kk', 'kk'], { ...red, k: ink, w: shine }, 4); }
     } },
   rabbit: { name: 'Thỏ', hp: 120, r: 9, speed: 92, dmg: 18, range: 92, wind: .5, gib: ramps(['#ffe0a8', '#eaa35e', '#a8635f', '#6b3548']),
     draw(e) {
+      const P = e.P ||= { ...M, ...e.pal };
       const B = rotY(e.yaw), y = e.hop, st = e.stretch, f = (x, yy, z) => add([0, y, 0], app(B, [x, yy, z * st]));
-      const pet = q => q[1] > .1 && Math.sin(q[2] * 9 + Math.abs(q[0]) * 5) > .45 && Math.abs(q[0]) < .7 ? M.petal : M.fur;
+      const pet = q => q[1] > .1 && Math.sin(q[2] * 9 + Math.abs(q[0]) * 5) > .45 && Math.abs(q[0]) < .7 ? P.petal : P.fur;
       R.ell(f(0, 7, -3), B, [7, 6.8, 8.4 * st], pet, 1);
       for (const s of [-1, 1]) {
-        R.ell(f(s * 5, 5.4, -6), B, [3.4, 5, 5], M.fur, 2);
-        R.limb(f(s * 5.4, 1.4, -7 - e.kick * 5), f(s * 5.4, 1.4, 0 - e.kick * 7), 1.7, 1.5, M.belly, 3);
-        R.limb(f(s * 3, 5, 4), f(s * 3.2, 1.2, 6.5 + e.kick * 5), 2, 1.5, M.fur, 4);
+        R.ell(f(s * 5, 5.4, -6), B, [3.4, 5, 5], P.fur, 2);
+        R.limb(f(s * 5.4, 1.4, -7 - e.kick * 5), f(s * 5.4, 1.4, 0 - e.kick * 7), 1.7, 1.5, P.belly, 3);
+        R.limb(f(s * 3, 5, 4), f(s * 3.2, 1.2, 6.5 + e.kick * 5), 2, 1.5, P.fur, 4);
         const back = 5 + e.kick * 5;
-        R.path([f(s * 2.8, 15, 5), f(s * 4.4, 20, 4 - back * .4), f(s * 5, 23 - e.kick * 5, 1 - back)], 2, .8, t => t > .6 ? M.petal : M.fur, 5);
+        R.path([f(s * 2.8, 15, 5), f(s * 4.4, 20, 4 - back * .4), f(s * 5, 23 - e.kick * 5, 1 - back)], 2, .8, t => t > .6 ? P.petal : P.fur, 5);
       }
-      R.ell(f(0, 11.5, 6.5), B, [5.6, 5.2, 6], q => q[1] > .35 && Math.abs(q[0]) < .3 ? M.petal : M.fur, 6);
-      R.ell(f(0, 9.8, 10.8), B, [2.9, 2.3, 2.6], M.belly, 6); R.ball(f(0, 11, 13), .9, K.dark, 7);
-      R.ball(f(0, 8, -11), 2.7, M.petal, 8);
+      R.ell(f(0, 11.5, 6.5), B, [5.6, 5.2, 6], q => q[1] > .35 && Math.abs(q[0]) < .3 ? P.petal : P.fur, 6);
+      R.ell(f(0, 9.8, 10.8), B, [2.9, 2.3, 2.6], P.belly, 6); R.ball(f(0, 11, 13), .9, K.dark, 7);
+      R.ball(f(0, 8, -11), 2.7, P.petal, 8);
       for (const s of [-1, 1]) if (app(B, [s * .7, 0, 1])[2] > .15) R.stamp(f(s * 3.7, 12.6, 10.6), e.state === 'wind' ? ['yr', 'rr'] : ['kr', 'rr'], red, 4);
     } },
   alpha: { name: 'Thỏ đầu đàn', hp: 2600, r: 24, speed: 50, dmg: 34, range: 74, wind: .7, boss: 1, k: 1.72, rig: 1,
@@ -296,28 +298,29 @@ const FOES = {
     stance: { tp: 34, y: -1.4, np: -6, ra: -46, rr: 12, rh: -12, la: 46, lr: 12, lh: -12, rfx: -7, rfz: -3, lfx: 7, lfz: 2 },
     chains: { tail: ['P', [0, -1, -5], 6, 3.4, tailDir(i => i < 3 ? -.4 : .8, 24), .12], e1: ['H', [4, 5, -2], 4, 4, (i, t) => [.5 + Math.sin(t * 3 + i) * .06, .75 - i * .22, -1], .2], e2: ['H', [-4, 5, -2], 4, 4, (i, t) => [-.5 + Math.sin(t * 3 + i + 2) * .06, .75 - i * .22, -1], .2] },
     draw(e, J) {
-      const h = at(J), sc = q => Math.sin(q[0] * 13) * Math.sin(q[1] * 13 + q[2] * 6) > .4 ? M.scaleD : M.scale;
+      const P = e.P ||= { ...M, ...e.pal };
+      const h = at(J), sc = q => Math.sin(q[0] * 13) * Math.sin(q[1] * 13 + q[2] * 6) > .4 ? P.scaleD : P.scale;
       for (const [hip, knee, foot, id] of [[J.rp, J.rk, J.rf, 1], [J.lp, J.lk, J.lf, 3]]) {
-        R.limb(hip, knee, 5.6, 4.4, M.scale, id); R.limb(knee, foot, 4, 2.8, M.scale, id);
-        R.ell(add(foot, mul(J.B[2], 2)), J.B, [3.2, 2, 5], M.scaleD, id);
-        for (const s of [-1, 0, 1]) R.limb(add(foot, app(J.B, [s * 2, -.6, 6])), add(foot, app(J.B, [s * 2.6, -1, 8.6])), .9, .3, M.claw, id + 1);
+        R.limb(hip, knee, 5.6, 4.4, P.scale, id); R.limb(knee, foot, 4, 2.8, P.scale, id);
+        R.ell(add(foot, mul(J.B[2], 2)), J.B, [3.2, 2, 5], P.scaleD, id);
+        for (const s of [-1, 0, 1]) R.limb(add(foot, app(J.B, [s * 2, -.6, 6])), add(foot, app(J.B, [s * 2.6, -1, 8.6])), .9, .3, P.claw, id + 1);
       }
-      R.ell(J.P, J.HM, [7.4, 5.4, 6], M.scale, 1);
-      R.ell(J.T, J.TM, [10.4, 8.6, 7.8], q => q[2] > .45 && Math.abs(q[0]) < .5 ? M.bellyG : sc(q), 5);
+      R.ell(J.P, J.HM, [7.4, 5.4, 6], P.scale, 1);
+      R.ell(J.T, J.TM, [10.4, 8.6, 7.8], q => q[2] > .45 && Math.abs(q[0]) < .5 ? P.bellyG : sc(q), 5);
       R.ell(add(J.N, app(J.TM, [0, -1, -2])), J.TM, [8.4, 5, 6.4], sc, 5);
-      for (const [x, y, z] of [[3, 1, -7], [-3, -3, -7.6], [0, 4, -6]]) { const a = add(J.T, app(J.TM, [x, y, z])), d = app(J.TM, [x * .08, .5, -1]); R.limb(a, mad(a, d, 6), .8, .8, M.rust, 20); const g = mad(a, d, 6); R.limb(add(g, app(J.TM, [-2, 0, 0])), add(g, app(J.TM, [2, 0, 0])), .8, .8, K.gold, 20); R.limb(g, mad(g, d, 3), .7, .7, K.leather, 20); }
-      R.path(e.ch.tail.p, 3.4, 1, M.scaleD, 12);
+      for (const [x, y, z] of [[3, 1, -7], [-3, -3, -7.6], [0, 4, -6]]) { const a = add(J.T, app(J.TM, [x, y, z])), d = app(J.TM, [x * .08, .5, -1]); R.limb(a, mad(a, d, 6), .8, .8, P.rust, 20); const g = mad(a, d, 6); R.limb(add(g, app(J.TM, [-2, 0, 0])), add(g, app(J.TM, [2, 0, 0])), .8, .8, K.gold, 20); R.limb(g, mad(g, d, 3), .7, .7, K.leather, 20); }
+      R.path(e.ch.tail.p, 3.4, 1, P.scaleD, 12);
       for (const [sh, el, ha, id] of [[J.rs, J.re, J.r, 6], [J.ls, J.le, J.l, 8]]) {
-        R.ball(sh, 5, M.scale, id); R.limb(sh, el, 4.2, 3.4, M.scale, id); R.limb(el, ha, 3.6, 3, t => t > .6 ? M.scaleD : M.scale, id); R.ball(ha, 3.5, M.scaleD, id);
+        R.ball(sh, 5, P.scale, id); R.limb(sh, el, 4.2, 3.4, P.scale, id); R.limb(el, ha, 3.6, 3, t => t > .6 ? P.scaleD : P.scale, id); R.ball(ha, 3.5, P.scaleD, id);
         const d = norm(sub(ha, el));
-        for (const s of [-1, 0, 1]) { const o = app(J.B, [s * 2, 0, 0]); R.limb(add(mad(ha, d, 2.4), o), add(mad(ha, d, 7), mul(o, 1.4)), 1, .3, M.claw, id + 1); }
+        for (const s of [-1, 0, 1]) { const o = app(J.B, [s * 2, 0, 0]); R.limb(add(mad(ha, d, 2.4), o), add(mad(ha, d, 7), mul(o, 1.4)), 1, .3, P.claw, id + 1); }
       }
-      R.ell(J.H, J.HD, [6.6, 6, 7], M.scale, 13);
-      R.ell(h(0, -1.6, 6), J.HD, [4.6, 3, 4.6], M.scale, 13);
-      R.ell(h(0, -4.4, 5), J.HD, [4, 1.6, 4.4], M.vein, 14); R.ell(h(0, -5.8, 4.4), J.HD, [4.2, 1.5, 4.6], M.scaleD, 13);
+      R.ell(J.H, J.HD, [6.6, 6, 7], P.scale, 13);
+      R.ell(h(0, -1.6, 6), J.HD, [4.6, 3, 4.6], P.scale, 13);
+      R.ell(h(0, -4.4, 5), J.HD, [4, 1.6, 4.4], P.vein, 14); R.ell(h(0, -5.8, 4.4), J.HD, [4.2, 1.5, 4.6], P.scaleD, 13);
       for (const s of [-2.6, -.9, .9, 2.6]) R.limb(h(s, -3, 9.4 - Math.abs(s) * .5), h(s, -5, 9.6 - Math.abs(s) * .5), .7, .3, K.white, 15);
-      R.path([h(0, 4.6, 4), h(0, 9, 7), h(.6, 13.4, 7.6), h(.4, 16.4, 5.4)], 2.1, .5, t => (t * 12 | 0) % 2 ? K.dark : M.horn, 16);
-      for (const c of ['e1', 'e2']) { const p = e.ch[c].p; R.path(p, 2.6, 1, M.scaleD, 17); R.path(p.map(v => add(v, app(J.B, [0, .8, 1.5]))), 1.5, .5, M.vein, 18); }
+      R.path([h(0, 4.6, 4), h(0, 9, 7), h(.6, 13.4, 7.6), h(.4, 16.4, 5.4)], 2.1, .5, t => (t * 12 | 0) % 2 ? K.dark : P.horn, 16);
+      for (const c of ['e1', 'e2']) { const p = e.ch[c].p; R.path(p, 2.6, 1, P.scaleD, 17); R.path(p.map(v => add(v, app(J.B, [0, .8, 1.5]))), 1.5, .5, P.vein, 18); }
       for (const s of [-1, 1]) if (app(J.HD, [s * .5, 0, 1])[2] > .1) R.stamp(h(s * 3.4, 1.8, 5.6), e.state === 'wind' ? ['yr', 'ry'] : ['kr', 'rr'], red, 4);
     },
     moves: {
@@ -330,12 +333,15 @@ const FOES = {
     } },
 };
 
-for (const h of Object.values(HEROES)) {
+const RAW = Object.fromEntries(Object.entries(HEROES).map(([id, h]) => [id, { stance: { ...h.stance }, ...structuredClone({ combo: h.combo, s1: h.s1, s2: h.s2, ult: h.ult }) }]));
+function finishHero(h) {
   h.stance = { ...REST, ...h.stance };
   for (const c of [...h.combo, h.s1, h.s2, h.ult]) clip(h.stance, c);
   h.dodge = clip(h.stance, { cancel: .24, inv: 1, keys: [[.07, { y: -6, tp: 38, np: -26, lfz: 9, rfz: -10, ra: -140, rr: 11, la: 140, lr: 11, rh: -5, lh: -5, two: 0, wa: -165, wp: 6 }, 'o'], [.24, { y: -5, lfz: 6 }], [.38, 0]] });
+  return h;
 }
+Object.values(HEROES).forEach(finishHero);
 FOES.alpha.stance = { ...REST, ...FOES.alpha.stance };
 for (const m of Object.values(FOES.alpha.moves)) clip(FOES.alpha.stance, m);
-window.CAST = { HEROES, FOES, K };
+window.CAST = { HEROES, FOES, K, M, RAW, finishHero, eyes, body, at, cross, tailDir, red, ink, shine };
 }

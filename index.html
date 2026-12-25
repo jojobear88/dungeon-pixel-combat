@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Furedia pixel combat</title>
-<meta name="claude:search" content="A playable pixel-art action combat game set at a ruined portal in the world of Furedia. Fight waves of slimes and horned rabbits, then a boss, and swap between four beast-folk heroes with sword, staff, gauntlets and lance. Combos, dodges, skills and ultimates by keyboard or touch. Vietnamese interface, colourful top-down view. A hack and slash arena brawler demo.">
+<meta name="claude:search" content="A playable pixel-art action RPG set in the dungeons of Furedia. Pick a team of up to four from 84 beast-folk heroes, clear 30 stages across five regions with bosses, or fight endless waves. Earn gold to level heroes from 1 to 100 and recruit new ones. Sword, gun, bow, fist, whip and magic combos by keyboard or touch. Vietnamese interface, colourful top-down hack and slash.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@500;700;800&display=swap">
 <style>
@@ -37,19 +37,52 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #say.on{opacity:1}#say.side{top:43%;left:46vw;right:12px;text-align:left}
 #stick{width:120px;height:120px;margin:-60px;border-radius:50%;background:#1a153066;box-shadow:inset 0 0 0 3px #fff6e666}
 #stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#fff6e6cc}
-#menu{position:fixed;inset:auto 0 0 0;padding:26px max(20px,5vw) 24px;background:var(--deep);box-shadow:0 -6px 0 var(--coral);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 32px;align-items:center}
-#menu h1{margin:0;font-weight:800;font-size:clamp(36px,5.4vw,56px);line-height:.95}
-#menu p{margin:6px 0 0;max-width:54ch;font-size:21px}
-#go{min-height:60px;padding:10px 30px;background:var(--coral);color:#2a1020;font-weight:800;font-size:30px;box-shadow:0 5px 0 #a8453d}
-#go:active{transform:translateY(4px);box-shadow:0 1px 0 #a8453d}
+.sheetlow{position:fixed;inset:auto 0 0 0;padding:26px max(20px,5vw) 24px;background:var(--deep);box-shadow:0 -6px 0 var(--coral);max-height:100%;overflow-y:auto}
+h1{margin:0;font-weight:800;font-size:clamp(34px,5vw,54px);line-height:.95}h2{margin:0;font-weight:800;font-size:30px;line-height:1}p{margin:0}
+#home{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 32px;align-items:center}#home p{margin-top:6px;max-width:54ch;font-size:21px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.big,.alt{min-height:52px;padding:8px 22px;font-weight:800;font-size:25px;line-height:1}
+.big{background:var(--coral);color:#2a1020;box-shadow:0 5px 0 #a8453d}.alt{background:#1d5563;box-shadow:0 5px 0 #0a222b}
+.big:active,.alt:active{transform:translateY(4px);box-shadow:none}button:disabled{cursor:default;filter:grayscale(.7);opacity:.6}
+#home .row{max-width:520px;justify-content:flex-end}#play{flex:1 0 100%;min-height:60px;font-size:30px}#home .alt{flex:1 1 auto}
+.full{position:fixed;inset:0;background:var(--deep);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.full button,.sheetlow button{touch-action:manipulation}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px max(16px,3vw)}.head h1{flex:1 1 240px;font-size:clamp(30px,4vw,44px)}.gold{color:#ffd24f;font-weight:800;font-size:26px;white-space:nowrap}
+.back{min-height:44px;padding:0 14px;background:#1d5563;font-weight:700}
+#regions section{padding:16px max(16px,3vw) 20px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px 20px;align-items:center;text-shadow:0 2px 0 #0008}
+#regions ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-shadow:none}
+#regions button{width:100%;min-height:92px;padding:8px 6px;background:var(--tile);color:#1a1530;box-shadow:0 6px 0 var(--joint);display:grid;justify-items:center;align-content:center;line-height:1.05}#regions button b{font-size:30px;font-weight:800;line-height:1}#regions em{font-style:normal;font-size:17px}#regions span{font-size:18px}
+#regions i{font-style:normal;font-weight:700;font-size:17px;background:#1a1530;color:#ffd24f;padding:0 6px;margin-top:3px;max-width:100%}
+#regions .now{background:var(--coral);box-shadow:0 6px 0 #a8453d,0 0 0 4px var(--ink)}#regions .won{filter:brightness(1.08)}
+#team{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 372px;overflow:hidden}
+#team .head{grid-column:1/-1}#pool{grid-column:1;grid-row:2;display:flex;flex-direction:column;min-height:0;padding-left:max(16px,3vw)}
+#tools2{display:flex;gap:12px;align-items:center;padding:0 14px 10px 0}#advice{flex:1;color:#ffd24f;font-weight:700}
+select,textarea{font:inherit;color:var(--ink);background:#0a222b;border:0;box-shadow:inset 0 0 0 2px #2f7484;min-height:44px;padding:4px 10px;border-radius:0}
+#grid{flex:1;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;align-content:start;padding:4px 14px 14px 4px}
+#grid button{display:grid;justify-items:center;padding:6px 2px 5px;background:#15404d;line-height:1}#grid canvas{width:66px;height:66px;image-rendering:pixelated;background:var(--c)}#grid b{font-weight:700;font-size:18px;margin-top:4px;max-width:100%;overflow-wrap:anywhere}#grid span{font-size:17px;color:#bfe0dc}
+#grid .off canvas{filter:grayscale(1) brightness(.55)}#grid .off span{color:#ffd24f}#grid .in{background:#a8453d}#grid .in span{color:var(--ink)}#grid [aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+#card{grid-column:2;grid-row:2;overflow-y:auto;touch-action:pan-y;padding:0 max(16px,2vw) 14px 6px}#stage{background:var(--c);display:grid;place-items:center;overflow:hidden}#show{width:240px;height:208px;image-rendering:pixelated;margin-block:-14px 0}
+#who{font-size:36px;margin-top:10px}#kin{color:#bfe0dc}#lv{font-weight:800;font-size:26px;margin-top:6px}
+#stats{margin:8px 0;display:grid;gap:5px}#stats div{display:grid;grid-template-columns:90px 60px minmax(0,1fr);align-items:center}#stats dd{margin:0;font-weight:700}#stats i{display:block;height:10px;background:var(--c)}
+#arts{margin:0 0 10px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px}
+.ups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.ups button{min-height:58px;background:#1d5563;font-weight:800;line-height:1.05;padding:4px}.ups span{display:block;font-weight:500;color:#ffd24f;font-size:18px}
+#acts .big,#acts .alt{width:100%}#hint{min-height:24px;margin-top:10px;color:#ffd24f}
+#foot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px max(16px,3vw) 16px;background:#0a222b}
+#slots{flex:1 1 480px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#slots>*{min-height:54px;background:#15404d;display:flex;align-items:center;gap:8px;text-align:left;line-height:1;overflow:hidden}#slots>div{justify-content:center;color:#7fb0b0;background:none;box-shadow:inset 0 0 0 2px #1d5563}#slots canvas{width:54px;height:54px;image-rendering:pixelated;background:var(--c);flex:none}#slots b{display:block;font-weight:700}#slots span{font-size:18px}
+#save{padding:4px 14px 16px 4px;grid-column:1/-1}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#bfe0dc}#save textarea{width:100%;height:70px;font-size:16px}
+#result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 32px;align-items:center}#resGold{font-weight:800;font-size:40px;color:#ffd24f}#resNew{display:flex;flex-wrap:wrap;gap:12px}#resNew div{display:flex;gap:10px;align-items:center;margin-top:8px;line-height:1.05}#resNew canvas{width:66px;height:66px;image-rendering:pixelated;background:var(--c)}#resNew b{display:block;font-size:26px}
+#pause{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:#0e0a24cc}
+.sheet #game{visibility:hidden}
 #keys{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none}
 kbd{font:inherit;font-weight:800;background:var(--ink);color:#1a1530;padding:0 7px;margin-right:4px}
-#mute{position:fixed;right:16px;top:74px;min-width:44px;min-height:44px;text-shadow:2px 0 #1a1530,-2px 0 #1a1530,0 -2px #1a1530,0 3px #1a1530}
+#tools{right:16px;top:96px;display:flex;gap:14px}#tools button{min-width:44px;min-height:44px;text-shadow:2px 0 #1a1530,-2px 0 #1a1530,0 -2px #1a1530,0 3px #1a1530}
 .touch #skills{display:grid;grid-template-columns:repeat(3,74px);gap:8px}
 .touch #skills button{width:74px;height:62px;padding:6px;font-size:15px}.touch #skills b{display:none}
 .touch #hit,.touch #dash{display:block}.touch #hit{grid-column:2/4;width:156px!important;font-size:24px!important;text-align:center!important;background:var(--ink)!important;color:#1a1530}.touch #dash{font-size:20px!important;text-align:center!important}
-@media(max-width:640px){#skills button{width:88px;font-size:16px}#party button,#party .on{grid-template-columns:40px 70px}#party .on canvas,#party canvas{width:40px;height:40px}#boss{top:auto;bottom:210px;width:70vw}#menu{grid-template-columns:minmax(0,1fr)}#menu p{font-size:19px}.touch #keys{display:none}}
-@media(max-height:460px){#menu{padding-block:14px}#menu p{display:none}#party button:not(.on) b{display:none}#party button:not(.on){grid-template-columns:34px 60px}#party button:not(.on) canvas{width:34px;height:34px}}
+@media(max-width:640px){#skills button{width:88px;font-size:16px}#party button,#party .on{grid-template-columns:40px 70px}#party .on canvas,#party canvas{width:40px;height:40px}#boss{top:auto;bottom:210px;width:70vw}#home,#result{grid-template-columns:minmax(0,1fr)}#home p{font-size:19px}#home .row{max-width:none}.touch #keys{display:none}#wave{font-size:22px}}
+@media(max-width:800px){#regions section{grid-template-columns:minmax(0,1fr)}#regions ol{grid-template-columns:repeat(3,minmax(0,1fr))}
+#team{display:block;overflow-y:auto}#pool{padding:0 16px}#tools2{padding-right:0}#grid{overflow:visible;padding-inline:0}#card{overflow:visible;padding:0 16px 14px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:0 14px}#card>*{grid-column:2}#stage{grid-column:1;grid-row:1/5;align-self:start}#show{width:120px;height:104px;margin:0}#who{margin:0;font-size:32px}#arts,#acts,#hint{grid-column:1/-1}#stats div{grid-template-columns:76px 52px minmax(0,1fr)}
+#foot{position:sticky;bottom:0;gap:8px}#slots{flex-basis:100%}#slots>*{min-height:44px;justify-content:center}#slots span{display:none}#slots canvas{width:44px;height:44px}#start{flex:1}}
+@media(max-height:460px){.sheetlow{padding-block:14px}#home p,#home #keys{display:none}#party button:not(.on) b{display:none}#party button:not(.on){grid-template-columns:34px 60px}#party button:not(.on) canvas{width:34px;height:34px}#team{display:block;overflow-y:auto}#grid,#card{overflow:visible}#foot{position:sticky;bottom:0}}
 </style>
 </head>
 <body>
@@ -66,15 +99,38 @@ kbd{font:inherit;font-weight:800;background:var(--ink);color:#1a1530;padding:0 7
   <button id="ult" type="button"><b>I</b><span></span><i></i></button>
 </div>
 <div id="stick" class="hud" hidden><i></i></div>
-<button id="mute" type="button" aria-pressed="false">Tắt tiếng</button>
-<section id="menu">
-  <div><h1>Cổng vỡ Furedia</h1><p id="note">Bốn nhà thám hiểm, ba đợt quái và một con Thỏ đầu đàn. Né sát đòn để làm chậm thời gian.</p></div>
-  <button id="go" type="button">Vào trận</button>
-  <ul id="keys"><li><kbd>WASD</kbd>di chuyển</li><li><kbd>J</kbd>đánh</li><li><kbd>Space</kbd>né</li><li><kbd>K</kbd><kbd>L</kbd>chiêu</li><li><kbd>I</kbd>tuyệt kỹ</li><li><kbd>1</kbd>–<kbd>4</kbd>đổi người</li></ul>
+<div id="tools" class="hud"><button id="stop" type="button">Tạm dừng</button><button id="mute" type="button" aria-pressed="false">Tắt tiếng</button></div>
+<section id="pause" hidden><h1>Tạm dừng</h1><button id="resume" type="button" class="big">Đánh tiếp</button><button id="quit" type="button" class="alt">Rời trận</button></section>
+<section id="home" class="sheetlow">
+  <div><h1>Cổng vỡ Furedia</h1><p>Lập đội tối đa bốn người, vượt 30 màn qua năm vùng đất và mời thêm đồng đội. Né sát đòn để làm chậm thời gian.</p><p id="kept" hidden>Trình duyệt này không cho lưu. Hãy chép mã lưu trong Đội hình trước khi đóng trang.</p></div>
+  <div class="row"><button id="play" type="button" class="big">Vào màn đầu tiên</button><button id="maps" type="button" class="alt">Bản đồ</button><button id="endless" type="button" class="alt">Vô tận</button><button id="own" type="button" class="alt">Đội hình</button></div>
+  <ul id="keys"><li><kbd>WASD</kbd>di chuyển</li><li><kbd>J</kbd>đánh</li><li><kbd>Space</kbd>né</li><li><kbd>K</kbd><kbd>L</kbd>chiêu</li><li><kbd>I</kbd>tuyệt kỹ</li><li><kbd>1</kbd>–<kbd>4</kbd>đổi người</li><li><kbd>Esc</kbd>tạm dừng</li></ul>
+</section>
+<section id="map" class="full" hidden><div class="head"><button type="button" class="back">Về</button><h1>Bản đồ</h1><span class="gold"></span></div><div id="regions"></div></section>
+<section id="team" class="full" hidden>
+  <div class="head"><button type="button" class="back">Về</button><h1 id="teamTitle">Đội hình</h1><span class="gold"></span></div>
+  <div id="card">
+    <div id="stage"><canvas id="show" width="120" height="104" aria-hidden="true"></canvas></div>
+    <h2 id="who"></h2><p id="kin"></p><p id="lv"></p><dl id="stats"></dl><ul id="arts"></ul><div id="acts"></div><p id="hint" role="status"></p>
+  </div>
+  <div id="pool">
+    <div id="tools2"><span id="advice"></span><label for="filter">Lọc</label><select id="filter"></select></div>
+    <div id="grid"></div>
+    <details id="save"><summary>Mã lưu tiến trình</summary><label for="code">Chép mã này để chơi tiếp trên máy khác</label><textarea id="code" spellcheck="false" autocomplete="off"></textarea><div class="row"><button id="copy" type="button" class="alt">Chép mã</button><button id="load" type="button" class="alt">Nạp mã</button></div><p id="codeNote" role="status"></p></details>
+  </div>
+  <div id="foot"><div id="slots"></div><button id="from" type="button" class="alt" hidden></button><button id="start" type="button" class="big"></button></div>
+</section>
+<section id="result" class="sheetlow" hidden>
+  <div><h1 id="resTitle"></h1><p id="resGold"></p><p id="resNote"></p><div id="resNew"></div></div>
+  <div class="row"><button id="again" type="button" class="big"></button><button id="toTeam" type="button" class="alt">Đội hình</button><button id="toHome" type="button" class="alt">Về đầu</button></div>
 </section>
 <script src="rig.js"></script>
 <script src="cast.js"></script>
+<script src="heroes.js"></script>
+<script src="foes.js"></script>
+<script src="meta.js"></script>
 <script src="world.js"></script>
 <script src="game.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>
