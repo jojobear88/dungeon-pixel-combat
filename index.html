@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Furedia pixel combat</title>
+<meta name="claude:search" content="A playable pixel-art action combat game set at a ruined portal in the world of Furedia. Fight waves of slimes and horned rabbits, then a boss, and swap between four beast-folk heroes with sword, staff, gauntlets and lance. Combos, dodges, skills and ultimates by keyboard or touch. Vietnamese interface, colourful top-down view. A hack and slash arena brawler demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff6e6;--deep:#0e2f3a;--coral:#ff8a6b;--hue:#f0742f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:500 20px/1.15 Handjet,"Courier New",monospace;touch-action:none;user-select:none;-webkit-user-select:none}
+#game{position:fixed;left:0;top:0;image-rendering:pixelated;cursor:crosshair}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.hud{position:fixed;pointer-events:none}.hud button{pointer-events:auto}
+#party{left:16px;top:14px;display:grid;gap:6px}
+#party button{display:grid;grid-template-columns:44px 92px;gap:8px;align-items:center;text-align:left;opacity:.78}
+#party canvas{width:44px;height:44px;image-rendering:pixelated;background:var(--c);box-shadow:0 0 0 2px #1a1530}
+#party .on{opacity:1;grid-template-columns:60px 150px}#party .on canvas{width:60px;height:60px;box-shadow:0 0 0 3px var(--ink)}
+#party .out{filter:grayscale(1);opacity:.45}
+#party b{font-weight:700;text-shadow:2px 0 #1a1530,-2px 0 #1a1530,0 -2px #1a1530,0 3px #1a1530}#party .on b{font-size:26px}
+.bar{height:8px;background:#1a1530;padding:2px}.on .bar{height:12px}.bar i{display:block;height:100%;width:100%;background:#7be08a;transform-origin:left}
+.bar.low i{background:#ff5a4d}
+#boss{left:50%;top:14px;width:min(420px,calc(100vw - 300px));transform:translateX(-50%);text-align:center;font-weight:700;font-size:24px;text-shadow:2px 0 #1a1530,-2px 0 #1a1530,0 -2px #1a1530,0 3px #1a1530}
+#boss .bar{height:14px}#boss .bar i{background:#8fe84f}
+#wave{right:16px;top:14px;text-align:right;font-weight:700;font-size:26px;text-shadow:2px 0 #1a1530,-2px 0 #1a1530,0 -2px #1a1530,0 3px #1a1530}
+#wave span{display:block;font-size:20px;font-weight:500}
+#skills{right:16px;bottom:16px;display:flex;gap:8px;align-items:flex-end}
+#skills button{position:relative;width:118px;height:66px;padding:5px 10px;text-align:left;background:#1a1530;box-shadow:inset 0 0 0 3px var(--hue);overflow:hidden;font-size:18px;line-height:1}
+#skills b{display:block;font-size:22px;font-weight:800;color:var(--ink)}
+#skills i{position:absolute;inset:0;background:#0b0916cc;transform-origin:bottom;transform:scaleY(0)}
+#ult i{transform-origin:top}#skills b,#skills span{position:relative;z-index:1}#skills .ready{background:var(--hue);color:#1a1020}#skills .ready b{color:#1a1020}
+#hit,#dash{display:none}
+#say{left:0;right:0;top:27%;text-align:center;font-weight:800;font-size:clamp(34px,6vw,60px);line-height:1;text-shadow:0 4px 0 #1a1530;opacity:0;transition:opacity .2s}
+#say.on{opacity:1}#say.side{top:43%;left:46vw;right:12px;text-align:left}
+#stick{width:120px;height:120px;margin:-60px;border-radius:50%;background:#1a153066;box-shadow:inset 0 0 0 3px #fff6e666}
+#stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#fff6e6cc}
+#menu{position:fixed;inset:auto 0 0 0;padding:26px max(20px,5vw) 24px;background:var(--deep);box-shadow:0 -6px 0 var(--coral);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 32px;align-items:center}
+#menu h1{margin:0;font-weight:800;font-size:clamp(36px,5.4vw,56px);line-height:.95}
+#menu p{margin:6px 0 0;max-width:54ch;font-size:21px}
+#go{min-height:60px;padding:10px 30px;background:var(--coral);color:#2a1020;font-weight:800;font-size:30px;box-shadow:0 5px 0 #a8453d}
+#go:active{transform:translateY(4px);box-shadow:0 1px 0 #a8453d}
+#keys{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none}
+kbd{font:inherit;font-weight:800;background:var(--ink);color:#1a1530;padding:0 7px;margin-right:4px}
+#mute{position:fixed;right:16px;top:74px;min-width:44px;min-height:44px;text-shadow:2px 0 #1a1530,-2px 0 #1a1530,0 -2px #1a1530,0 3px #1a1530}
+.touch #skills{display:grid;grid-template-columns:repeat(3,74px);gap:8px}
+.touch #skills button{width:74px;height:62px;padding:6px;font-size:15px}.touch #skills b{display:none}
+.touch #hit,.touch #dash{display:block}.touch #hit{grid-column:2/4;width:156px!important;font-size:24px!important;text-align:center!important;background:var(--ink)!important;color:#1a1530}.touch #dash{font-size:20px!important;text-align:center!important}
+@media(max-width:640px){#skills button{width:88px;font-size:16px}#party button,#party .on{grid-template-columns:40px 70px}#party .on canvas,#party canvas{width:40px;height:40px}#boss{top:auto;bottom:210px;width:70vw}#menu{grid-template-columns:minmax(0,1fr)}#menu p{font-size:19px}.touch #keys{display:none}}
+@media(max-height:460px){#menu{padding-block:14px}#menu p{display:none}#party button:not(.on) b{display:none}#party button:not(.on){grid-template-columns:34px 60px}#party button:not(.on) canvas{width:34px;height:34px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Đấu trường"></canvas>
+<div id="party" class="hud"></div>
+<div id="boss" class="hud" hidden><span></span><div class="bar"><i></i></div></div>
+<div id="wave" class="hud"></div>
+<div id="say" class="hud" role="status"></div>
+<div id="skills" class="hud">
+  <button id="dash" type="button">Né</button>
+  <button id="hit" type="button">Đánh</button>
+  <button id="s1" type="button"><b>K</b><span></span><i></i></button>
+  <button id="s2" type="button"><b>L</b><span></span><i></i></button>
+  <button id="ult" type="button"><b>I</b><span></span><i></i></button>
+</div>
+<div id="stick" class="hud" hidden><i></i></div>
+<button id="mute" type="button" aria-pressed="false">Tắt tiếng</button>
+<section id="menu">
+  <div><h1>Cổng vỡ Furedia</h1><p id="note">Bốn nhà thám hiểm, ba đợt quái và một con Thỏ đầu đàn. Né sát đòn để làm chậm thời gian.</p></div>
+  <button id="go" type="button">Vào trận</button>
+  <ul id="keys"><li><kbd>WASD</kbd>di chuyển</li><li><kbd>J</kbd>đánh</li><li><kbd>Space</kbd>né</li><li><kbd>K</kbd><kbd>L</kbd>chiêu</li><li><kbd>I</kbd>tuyệt kỹ</li><li><kbd>1</kbd>–<kbd>4</kbd>đổi người</li></ul>
+</section>
+<script src="rig.js"></script>
+<script src="cast.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
