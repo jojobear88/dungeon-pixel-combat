@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Furedia pixel combat",
+  "short_name": "Furedia",
+  "description": "Lập đội tối đa bốn người, vượt 30 màn qua năm vùng đất Furedia và mời thêm đồng đội.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0e2f3a",
+  "theme_color": "#0e2f3a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

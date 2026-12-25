@@ -5,6 +5,13 @@
 <title>Furedia pixel combat</title>
 <meta name="claude:search" content="A playable pixel-art action RPG set in the dungeons of Furedia. Pick a team of up to four from 84 beast-folk heroes, clear 30 stages across five regions with bosses, or fight endless waves. Earn gold to level heroes from 1 to 100 and recruit new ones. Sword, gun, bow, fist, whip and magic combos by keyboard or touch. Vietnamese interface, colourful top-down hack and slash.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0e2f3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Furedia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@500;700;800&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#fff6e6;--deep:#0e2f3a;--coral:#ff8a6b;--hue:#f0742f}
@@ -132,5 +139,9 @@ kbd{font:inherit;font-weight:800;background:var(--ink);color:#1a1530;padding:0 7
 <script src="world.js"></script>
 <script src="game.js"></script>
 <script src="ui.js"></script>
+<script>
+// Offline play. Optional: inside a sandboxed frame or without sw.js the game runs as before.
+try { if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { }); } catch { }
+</script>
 </body>
 </html>
