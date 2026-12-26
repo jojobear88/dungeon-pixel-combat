@@ -6,7 +6,7 @@ const IDS = Object.keys(HEROES), STAR = r => `${r} sao`;
 const SCREENS = ['#home', '#map', '#team', '#result', '#trials', '#duel', '#recruit'], PAGES = ['#map', '#team', '#trials', '#duel', '#recruit'];
 let pending = null, picked = null, show = null, showT = 0, showN = 0, filter = 'all';
 
-function open(id) { for (const s of SCREENS) $(s).hidden = s !== id; document.body.classList.toggle('sheet', PAGES.includes(id)); document.querySelectorAll('.gold').forEach(e => { e.textContent = `${num(META.s.gold)} vàng`; }); }
+function open(id) { for (const s of SCREENS) $(s).hidden = s !== id; document.body.classList.toggle('sheet', PAGES.includes(id)); document.querySelectorAll('.gold').forEach(e => { e.textContent = `${num(META.s.gold)} vàng`; }); if (id === '#home') { const c = canvas(16, 16); icon(c, 'coin'); $('#bar .gold').prepend(c); } }
 const next = () => Math.min(META.STAGES, META.s.stage + 1), stageName = n => `${Math.ceil(n / META.PER)}-${(n - 1) % META.PER + 1}`;
 
 // ---------- portraits: drawn once each, a few per frame ----------
@@ -17,15 +17,55 @@ function stampFace(c) { const g = c.getContext('2d'); g.clearRect(0, 0, 44, 44);
 const faceTag = id => `<canvas data-face="${id}" width="44" height="44" style="--c:${HEROES[id].hue}"></canvas>`;
 const paintFaces = root => root.querySelectorAll('canvas[data-face]').forEach(stampFace);
 
+// ---------- pixel icons: [colour, x, y, w, h] on a 16 x 16 grid ----------
+const w_ = '#fff6e6', g_ = '#ffd24f', c_ = '#ff8a6b', k_ = '#1a1530', speaker = [[w_, 2, 6, 3, 4], [w_, 5, 5, 1, 6], [w_, 6, 4, 1, 8], [w_, 7, 3, 1, 10]], diag = (c, n, x, y, d, s = 2) => Array.from({ length: n }, (_, i) => [c, x + i * d, y + i, s, s]);
+const ICONS = {
+  map: [[w_, 1, 3, 5, 11], ['#e0c89a', 6, 2, 4, 11], [w_, 10, 3, 5, 11], ['#4f9a5a', 2, 5, 3, 3], [c_, 3, 11, 2, 1], [c_, 6, 10, 1, 1], [c_, 8, 9, 1, 1], [c_, 10, 8, 1, 1], [c_, 11, 4, 1, 1], [c_, 13, 4, 1, 1], [c_, 12, 5, 1, 1], [c_, 11, 6, 1, 1], [c_, 13, 6, 1, 1]],
+  endless: [[g_, 2, 4, 4, 2], [g_, 1, 5, 2, 6], [g_, 2, 10, 4, 2], [g_, 10, 4, 4, 2], [g_, 13, 5, 2, 6], [g_, 10, 10, 4, 2], ...diag(c_, 5, 5, 5, 1), ...diag(g_, 5, 9, 5, -1)],
+  boss: [[g_, 1, 1, 2, 4], [g_, 2, 4, 3, 2], [g_, 13, 1, 2, 4], [g_, 11, 4, 3, 2], [w_, 4, 4, 8, 7], [w_, 3, 5, 10, 5], [w_, 5, 11, 6, 3], [k_, 4, 7, 3, 2], [k_, 9, 7, 3, 2], [c_, 5, 7, 1, 1], [c_, 10, 7, 1, 1], [k_, 7, 10, 2, 1], [k_, 6, 12, 1, 2], [k_, 9, 12, 1, 2]],
+  duel: [...diag(w_, 9, 2, 1, 1), ...diag('#bfe0e0', 9, 12, 1, -1), ...diag(c_, 4, 10, 10, 1), ...diag(c_, 4, 4, 10, -1), ...diag(g_, 5, 12, 7, -1), ...diag(g_, 5, 2, 7, 1)],
+  star: [[g_, 7, 1, 2, 3], [g_, 6, 4, 4, 2], [g_, 1, 6, 14, 2], [g_, 3, 8, 10, 2], [g_, 4, 10, 8, 2], [g_, 3, 12, 4, 2], [g_, 9, 12, 4, 2], [w_, 7, 3, 1, 4], [w_, 5, 7, 2, 1]],
+  coin: [[g_, 4, 2, 8, 12], [g_, 2, 4, 12, 8], [w_, 5, 3, 3, 1], [w_, 3, 5, 1, 3], ['#a8662a', 7, 5, 2, 6]],
+  sound: [...speaker, [g_, 10, 6, 1, 4], [g_, 12, 4, 1, 8]], quiet: [...speaker, ...diag(c_, 5, 9, 5, 1), ...diag(c_, 5, 13, 5, -1)],
+  install: [[w_, 7, 1, 2, 7], [w_, 3, 6, 10, 2], [w_, 4, 8, 8, 1], [w_, 5, 9, 6, 1], [w_, 7, 10, 2, 1], [g_, 2, 13, 12, 2]],
+};
+function icon(c, name) { c.width = c.height = 16; c.setAttribute('aria-hidden', 'true'); const g = c.getContext('2d'); for (const [f, ...r] of ICONS[name]) { g.fillStyle = f; g.fillRect(...r); } }
+document.querySelectorAll('canvas[data-icon]').forEach(c => icon(c, c.dataset.icon));
+
 // ---------- home ----------
+const fresh = () => !META.s.stage && !META.s.best;
 function home() {
-  const n = next(), done = META.s.stage >= META.STAGES; pending = null; open('#home');
-  $('#play').textContent = META.s.stage ? (done ? 'Đánh lại màn cuối' : `Tiếp tục màn ${stageName(n)}`) : 'Vào màn đầu tiên';
-  $('#endless').textContent = META.s.best ? `Vô tận (kỷ lục đợt ${META.s.best})` : 'Vô tận';
-  $('#own').textContent = `Đội hình (${Object.keys(META.s.heroes).length}/${IDS.length})`;
-  $('#kept').hidden = META.kept;
+  const n = next(), done = META.s.stage >= META.STAGES, r = META.REGIONS[Math.ceil(n / META.PER) - 1], bosses = Math.floor(META.s.stage / META.PER), rolls = Math.floor(META.s.gold / META.RECRUIT.price); pending = null; closeHelp(); open('#home');
+  $('#play').innerHTML = fresh() ? `Bắt đầu chơi<span>${r.name}</span>` : `${done ? 'Đánh lại' : META.s.stage ? 'Tiếp tục' : 'Vào'} màn ${stageName(n)}<span>${r.name} · Cấp nên có: ${META.stageLevel(n)}</span>`;
+  $('#own').innerHTML = [0, 1, 2, 3].map(i => { const id = META.s.team[i]; return id ? `<span>${faceTag(id)}Cấp ${META.level(id)}</span>` : '<span class="none">+</span>'; }).join(''); paintFaces($('#own'));
+  $('#own').setAttribute('aria-label', `Đội hình, có ${Object.keys(META.s.heroes).length} trên ${IDS.length} nhân vật`);
+  $('#call i').hidden = !rolls; $('#call').setAttribute('aria-label', rolls ? 'Chiêu mộ, đã đủ vàng' : 'Chiêu mộ');
+  const state = (id, t, shut) => { $(id + ' small').textContent = t; $(id).classList.toggle('shut', !!shut); };
+  state('#maps', `${META.s.stage}/${META.STAGES} màn`); state('#endless', META.s.best ? `Kỷ lục đợt ${META.s.best}` : 'Chưa có kỷ lục');
+  state('#trial', bosses ? `Đã mở ${bosses}/${META.REGIONS.length} trùm` : `Mở sau màn 1-${META.PER}`, !bosses); state('#versus', `Thắng ${META.s.duel}/${META.LADDER.length} đội`);
+  $('#kept').hidden = META.kept; sound();
 }
-$('#play').onclick = () => pick({ mode: 'stage', n: next() });
+function sound() { const off = $('#mute').getAttribute('aria-pressed') === 'true'; $('#sound').setAttribute('aria-pressed', !off); $('#sound').title = off ? 'Bật tiếng' : 'Tắt tiếng'; icon($('#sound canvas'), off ? 'quiet' : 'sound'); }
+$('#sound').onclick = () => { $('#mute').click(); sound(); };
+$('#play').onclick = () => fresh() ? enterFight({ mode: 'stage', n: 1 }, $('#play')) : pick({ mode: 'stage', n: next() });
+
+// ---------- how to play: opened by hand, and once by itself before a new player's first fight ----------
+const SEEN = 'furedia-pixel-help'; let seen = false, after = null, back = null;
+try { seen = !!localStorage.getItem(SEEN); } catch { }
+function openHelp(go) {
+  after = go || null; back = document.activeElement; seen = true; try { localStorage.setItem(SEEN, '1'); } catch { }
+  $('#helpGo').textContent = go ? 'Vào trận' : 'Đã hiểu'; for (const s of SCREENS) $(s).inert = true; $('#help').hidden = false; $('#help').scrollTop = 0; $('#helpGo').focus({ preventScroll: true });
+}
+function closeHelp() { if ($('#help').hidden) return; $('#help').hidden = true; after = null; for (const s of SCREENS) $(s).inert = false; back?.focus?.(); }
+$('#helpGo').onclick = () => { const go = after; closeHelp(); go?.(); }; $('#how').onclick = () => openHelp();
+$('#help').onclick = e => { if (e.target === $('#help')) closeHelp(); };
+function enterFight(p, b) { const go = () => { b.textContent = 'Đang mở cổng…'; setTimeout(() => G.begin(runOf(p)), 30); }; if (fresh() && !seen) openHelp(go); else go(); }
+
+// ---------- installing: only where the browser offers it ----------
+let offer = null; const installs = off => document.querySelectorAll('.install').forEach(b => { b.hidden = off; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; installs(false); });
+addEventListener('appinstalled', () => { offer = null; installs(true); });
+document.querySelectorAll('.install').forEach(b => { b.onclick = async () => { const o = offer; offer = null; installs(true); if (!$('#help').hidden) $('#helpGo').focus(); try { await o?.prompt(); } catch { } }; });
 $('#maps').onclick = () => map(); $('#own').onclick = () => { pending = null; team(); };
 $('#endless').onclick = () => pick({ mode: 'endless', from: META.checkpoint });
 document.querySelectorAll('.back').forEach(b => { b.onclick = () => home(); });
@@ -93,7 +133,7 @@ function team() {
   slots(); grid(); detail();
 }
 $('#from').onclick = () => { pending.from = pending.from > 1 ? 1 : META.checkpoint; team(); };
-$('#start').onclick = () => { if (!pending) return map(); const run = runOf(pending); $('#start').textContent = 'Đang mở cổng…'; setTimeout(() => G.begin(run), 30); };
+$('#start').onclick = () => { if (!pending) return map(); enterFight(pending, $('#start')); };
 function slots() {
   $('#slots').innerHTML = [0, 1, 2, 3].map(i => { const id = META.s.team[i]; return id ? `<button type="button" data-id="${id}" aria-label="${HEROES[id].name}, cấp ${META.level(id)}">${faceTag(id)}<span><b>${HEROES[id].name}</b>Cấp ${META.level(id)}</span></button>` : '<div>Còn trống</div>'; }).join('');
   $('#slots').querySelectorAll('button').forEach(b => { b.onclick = () => choose(b.dataset.id); }); paintFaces($('#slots'));
@@ -157,6 +197,6 @@ function frame() {
   G.tickRig(show); G.paint(show); sg.clearRect(0, 0, 120, 104); sg.fillStyle = '#1a153055'; for (let j = -5; j <= 5; j++) { const w = Math.round(13 * Math.sqrt(1 - (j / 5.5) ** 2)); sg.fillRect(60 - w, 86 + j, w * 2, 1); } sg.drawImage(R.end(), 60 - OX, 86 - OY);
 }
 window.UI = { home, map, trials, duel, team, result, frame, hide() { for (const s of SCREENS) $(s).hidden = true; document.body.classList.remove('sheet'); },
-  key(e) { if (e.code === 'Escape' && $('#home').hidden) return home(); if (e.code !== 'Enter' || e.repeat || /BUTTON|SELECT|TEXTAREA|SUMMARY/.test(document.activeElement?.tagName)) return; const s = SCREENS.find(q => !$(q).hidden); $({ '#home': '#play', '#team': '#start', '#result': '#again' }[s] || '#none')?.click(); } };
+  key(e) { if (!$('#help').hidden) { if (e.code === 'Escape') closeHelp(); return; } if (e.code === 'Escape' && $('#home').hidden) return home(); if (e.code !== 'Enter' || e.repeat || /BUTTON|SELECT|TEXTAREA|SUMMARY/.test(document.activeElement?.tagName)) return; const s = SCREENS.find(q => !$(q).hidden); e.preventDefault(); $({ '#home': '#play', '#team': '#start', '#result': '#again' }[s] || '#none')?.click(); } };
 home(); G.launch();
 }

@@ -612,6 +612,7 @@ function hud(all) {
   const c = $('#combo'); if (c) c.textContent = G.combo > 2 ? `${G.combo} đòn liên tiếp` : '';
 }
 const BARS = ['#skills', '#party', '#wave', '#tools'];
+const HOME = $('#home');
 function attract() { G.run = null; G.sq = null; G.side = 0; for (const q of [...BARS, '#boss', '#pause']) $(q).hidden = true; $('#say').classList.remove('on'); reset(true); }
 function begin(run) { audio(); ac?.resume?.(); UI.hide(); G.run = { earned: 0, joined: [], ...run }; enter(run.theme || META.endlessWave(run.from).theme); setLevel(run.level || 1); if (run.tough) G.lv.hp *= run.tough; if (run.duel) G.lv = { hp: 1, dmg: 1 }; for (const q of BARS) $(q).hidden = false; for (const k in keys) delete keys[k]; document.activeElement?.blur?.(); reset(false); }
 function pause(on = !G.paused) { if (G.demo || G.over || G.won) return; G.paused = on; $('#pause').hidden = !on; if (on) $('#resume').focus(); else for (const k in keys) delete keys[k]; }
@@ -629,7 +630,7 @@ G.step = dt => {
     if (G.slow > 0) { G.slow -= DT; if ((frame++ & 3) !== 0) continue; }
     tick();
   }
-  const h = hero(), v = fwd(h.yaw), f = aim({ ...h, steer: 0 }, 200), tx = f ? mix(h.x, f.x, .25) : h.x + v[0] * 14, tz = (f ? mix(h.z, f.z, .25) : h.z + v[1] * 14) * S - 14 + (G.demo ? 34 : 0);
+  const h = hero(), v = fwd(h.yaw), f = aim({ ...h, steer: 0 }, 200), tx = f ? mix(h.x, f.x, .25) : h.x + v[0] * 14, tz = (f ? mix(h.z, f.z, .25) : h.z + v[1] * 14) * S - 14 + (G.demo ? (vw > vh && !HOME.hidden ? 8 : 34) : 0);
   G.cam[0] = mix(G.cam[0], clamp(tx, -GX + vw / 2, GX - vw / 2), .08); G.cam[1] = mix(G.cam[1], clamp(tz, -GY + vh / 2, GY - vh / 2), .08);
 };
 // the next frame is booked first, so one bad frame can never stop the game

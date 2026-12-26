@@ -46,13 +46,36 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#fff6e6cc}
 .sheetlow{position:fixed;inset:auto 0 0 0;padding:26px max(20px,5vw) 24px;background:var(--deep);box-shadow:0 -6px 0 var(--coral);max-height:100%;overflow-y:auto}
 h1{margin:0;font-weight:800;font-size:clamp(34px,5vw,54px);line-height:.95}h2{margin:0;font-weight:800;font-size:30px;line-height:1}p{margin:0}
-#home{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 32px;align-items:center}#home p{margin-top:6px;max-width:54ch;font-size:21px}
+/* Title screen: the arena stays in view, so everything readable sits on its own solid block or has a hard outline. */
+#home{--pad:16px;--badge:0px;position:fixed;inset:0;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:'bar' 'logo' '.' 'go' 'modes';gap:12px;padding:12px var(--pad) calc(16px + var(--badge));overflow-y:auto}
+body:has(#nl-badge-frame) #home{--badge:56px}
+#bar{grid-area:bar;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}#bar .gold,#bar button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;background:#0e2f3a;box-shadow:0 4px 0 #0a222b;font-size:21px;font-weight:700}#bar .gold{margin-right:auto;font-size:24px}#sound{min-width:46px;justify-content:center}#bar button:hover,#modes button:hover,#crew button:hover{background:#256a7a}#bar canvas{width:24px;height:24px}
+#home canvas,#help canvas{image-rendering:pixelated;flex:none}
+#logo{grid-area:logo;justify-self:start;font-size:clamp(58px,17vw,84px);line-height:.72;color:#ffd24f;padding:6px 0 10px 4px;--o:#1a1530;text-shadow:3px 0 var(--o),-3px 0 var(--o),0 -3px var(--o),3px 3px var(--o),-3px 3px var(--o),3px -3px var(--o),-3px -3px var(--o),0 6px #b8483a,3px 6px #b8483a,-3px 6px #b8483a,0 10px var(--o),4px 10px var(--o),-4px 10px var(--o),4px 6px var(--o),-4px 6px var(--o)}
+#logo span{display:block;font-size:.46em;line-height:1;margin-bottom:.12em;color:var(--ink);text-shadow:3px 0 var(--o),-3px 0 var(--o),0 -3px var(--o),0 5px var(--o),3px 3px var(--o),-3px 3px var(--o),3px -3px var(--o),-3px -3px var(--o)}
+#go{grid-area:go;display:grid;gap:12px}#kept{padding:8px 12px;background:#1a1530;color:#ffd24f}
+#crew{display:flex;gap:8px}#crew button{background:#1d5563;box-shadow:0 5px 0 #0a222b;padding:8px;font-weight:700;font-size:18px;line-height:1}
+#own{flex:1;display:flex;gap:6px;justify-content:space-between}#own span{flex:1 1 0;display:grid;justify-items:center;gap:4px;white-space:nowrap}#own canvas{width:44px;height:44px;background:var(--c)}#own .none{align-content:center;min-height:44px;box-shadow:inset 0 0 0 2px #2f7484;color:#bfe0e0;font-size:26px}
+#call{position:relative;flex:0 0 100px;display:grid;justify-items:center;align-content:center;gap:4px}#call canvas{width:36px;height:36px}#call i{position:absolute;right:-4px;top:-6px;min-width:26px;padding:4px 6px;background:#ffd24f;color:#1a1530;font-style:normal;font-weight:800;box-shadow:0 0 0 3px #1a1530}
+#play{min-height:72px;width:100%;font-size:32px;padding:8px 16px 10px;box-shadow:0 6px 0 #a8453d,0 0 0 3px #1a1530,0 9px 0 #1a1530}#play span{display:block;margin-top:5px;font-size:20px;font-weight:700}#play span:empty{display:none}#play:hover{background:#ffa189}
+#modes{grid-area:modes;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;margin-top:4px}#modes button{display:flex;align-items:center;gap:8px;min-height:54px;padding:6px 8px;background:#1d5563;box-shadow:0 4px 0 #0a222b;text-align:left;line-height:1}#modes canvas{width:32px;height:32px}
+#modes b{display:block;font-size:21px;font-weight:800}#modes small{display:block;margin-top:3px;font-size:17px;color:#cfe8e8}#modes .shut{background:#163f4b}#modes .shut canvas{filter:grayscale(1);opacity:.6}
+@media(max-width:640px){#bar .install{display:none}}@media(min-width:641px){#help .install{display:none}}
+@media(min-width:641px){#home{--pad:max(20px,3vw);grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;grid-template-areas:'logo bar' 'go modes';gap:12px 24px;padding-block:18px 24px}body:has(#nl-badge-frame) #home{--badge:0px}body:has(#nl-badge-frame) #modes{margin-bottom:52px}
+#bar{justify-content:flex-end;align-self:start}#bar .gold{margin:0}#logo{font-size:clamp(56px,10.5vh + 1.6vw,132px)}#go{align-self:end;width:min(440px,42vw)}#modes{align-self:end;justify-self:end;width:clamp(210px,20vw,290px);grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1000px) and (min-height:600px){#modes button{min-height:68px;padding:8px 14px;gap:14px}#modes canvas{width:48px;height:48px}#modes b{font-size:25px}#modes small{font-size:20px}#play{min-height:88px;font-size:38px}#play span{font-size:23px}#own canvas{width:66px;height:66px}#crew button{font-size:21px;padding:10px}#call{flex-basis:120px}#call canvas{width:48px;height:48px}}
+@media(max-height:460px){#home{gap:8px 20px;padding-block:10px 14px}#logo{font-size:54px}#go{gap:10px}#modes{gap:9px}#modes button{min-height:50px}#play{min-height:62px;font-size:28px}}
+@media(max-width:380px){#home{gap:9px;--pad:14px}#bar button{padding:0 9px;font-size:19px}#bar .gold{font-size:22px;padding:0 9px}#crew button{padding:7px 6px}#call{flex-basis:88px}#go{gap:10px}}
+#help{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:14px;background:#0a0914b8;overflow-y:auto}#help>div{width:min(680px,100%);padding:20px 22px 24px;background:var(--deep);box-shadow:0 0 0 4px var(--coral),0 0 0 8px #1a1530}#help h1{font-size:40px}
+#help ul{margin:14px 0 0;padding:0;list-style:none}#help .row{margin-top:18px}#help button{touch-action:manipulation}#help .big{flex:1 1 180px;min-height:56px}
+#keys,#taps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px 18px}#keys li,#taps li{display:flex;align-items:center;gap:10px}#keys span,#taps b{flex:0 0 112px}#taps b{padding:3px 8px;background:var(--ink);color:#1a1530;text-align:center}
+#taps,.touch #keys{display:none}.touch #taps{display:grid}#tips{border-top:3px solid #1d5563;padding-top:12px!important;display:grid;gap:8px}#tips b{color:#ffd24f}
+@media(max-height:460px){#help>div{padding:12px 18px 16px;width:min(800px,100%)}#help h1{font-size:30px}#help ul{margin-top:8px}#help .row{margin-top:12px}#keys,#taps{gap:5px 18px}#tips{gap:4px;padding-top:8px!important}#help .big,#help .alt{min-height:46px}}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .big,.alt{min-height:52px;padding:8px 22px;font-weight:800;font-size:25px;line-height:1}
 .big{background:var(--coral);color:#2a1020;box-shadow:0 5px 0 #a8453d}.alt{background:#1d5563;box-shadow:0 5px 0 #0a222b}
 .big:active,.alt:active{transform:translateY(4px);box-shadow:none}button:disabled{cursor:default;filter:grayscale(.7);opacity:.6}
-#home .row{max-width:520px;justify-content:flex-end}#play{flex:1 0 100%;min-height:60px;font-size:30px}#home .alt{flex:1 1 auto}
-.full{position:fixed;inset:0;background:var(--deep);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.full button,.sheetlow button{touch-action:manipulation}
+.full{position:fixed;inset:0;background:var(--deep);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.full button,.sheetlow button,#home button{touch-action:manipulation}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px max(16px,3vw)}.head h1{flex:1 1 240px;font-size:clamp(30px,4vw,44px)}.gold{color:#ffd24f;font-weight:800;font-size:26px;white-space:nowrap}
 .back{min-height:44px;padding:0 14px;background:#1d5563;font-weight:700}
 #regions section{padding:16px max(16px,3vw) 20px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px 20px;align-items:center;text-shadow:0 2px 0 #0008}
@@ -79,17 +102,16 @@ select,textarea{font:inherit;color:var(--ink);background:#0a222b;border:0;box-sh
 #result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 32px;align-items:center}#resGold{font-weight:800;font-size:40px;color:#ffd24f}#resNew{display:flex;flex-wrap:wrap;gap:12px}#resNew div{display:flex;gap:10px;align-items:center;margin-top:8px;line-height:1.05}#resNew canvas{width:66px;height:66px;image-rendering:pixelated;background:var(--c)}#resNew b{display:block;font-size:26px}
 #pause{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:#0e0a24cc}
 .sheet #game{visibility:hidden}
-#keys{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none}
 kbd{font:inherit;font-weight:800;background:var(--ink);color:#1a1530;padding:0 7px;margin-right:4px}
 #tools{right:16px;top:96px;display:flex;gap:14px}#tools button{min-width:44px;min-height:44px;text-shadow:2px 0 #1a1530,-2px 0 #1a1530,0 -2px #1a1530,0 3px #1a1530}
 .touch #skills{display:grid;grid-template-columns:repeat(3,74px);gap:8px}
 .touch #skills button{width:74px;height:62px;padding:6px;font-size:15px}.touch #skills b{display:none}
 .touch #hit,.touch #dash{display:block}.touch #hit{grid-column:2/4;width:156px!important;font-size:24px!important;text-align:center!important;background:var(--ink)!important;color:#1a1530}.touch #dash{font-size:20px!important;text-align:center!important}
-@media(max-width:640px){#skills button{width:88px;font-size:16px}#party button,#party .on{grid-template-columns:40px 70px}#party .on canvas,#party canvas{width:40px;height:40px}#boss{top:auto;bottom:210px;width:70vw}#home,#result{grid-template-columns:minmax(0,1fr)}#home p{font-size:19px}#home .row{max-width:none}.touch #keys{display:none}#wave{font-size:22px}}
+@media(max-width:640px){#skills button{width:88px;font-size:16px}#party button,#party .on{grid-template-columns:40px 70px}#party .on canvas,#party canvas{width:40px;height:40px}#boss{top:auto;bottom:210px;width:70vw}#result{grid-template-columns:minmax(0,1fr)}#wave{font-size:22px}}
 @media(max-width:800px){#regions section{grid-template-columns:minmax(0,1fr)}#regions ol{grid-template-columns:repeat(3,minmax(0,1fr))}
 #team{display:block;overflow-y:auto}#pool{padding:0 16px}#tools2{padding-right:0}#grid{overflow:visible;padding-inline:0}#card{overflow:visible;padding:0 16px 14px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:0 14px}#card>*{grid-column:2}#stage{grid-column:1;grid-row:1/5;align-self:start}#show{width:120px;height:104px;margin:0}#who{margin:0;font-size:32px}#arts,#acts,#hint{grid-column:1/-1}#stats div{grid-template-columns:76px 52px minmax(0,1fr)}
 #foot{position:sticky;bottom:0;gap:8px}#slots{flex-basis:100%}#slots>*{min-height:44px;justify-content:center}#slots span{display:none}#slots canvas{width:44px;height:44px}#start{flex:1}}
-@media(max-height:460px){.sheetlow{padding-block:14px}#home p,#home #keys{display:none}#party button:not(.on) b{display:none}#party button:not(.on){grid-template-columns:34px 60px}#party button:not(.on) canvas{width:34px;height:34px}#team{display:block;overflow-y:auto}#grid,#card{overflow:visible}#foot{position:sticky;bottom:0}}
+@media(max-height:460px){.sheetlow{padding-block:14px}#party button:not(.on) b{display:none}#party button:not(.on){grid-template-columns:34px 60px}#party button:not(.on) canvas{width:34px;height:34px}#team{display:block;overflow-y:auto}#grid,#card{overflow:visible}#foot{position:sticky;bottom:0}}
 #bosses section{padding:16px max(16px,3vw) 20px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px 20px;align-items:center;text-shadow:0 2px 0 #0008}
 #bosses ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-shadow:none}
 #bosses button,#ladder button{width:100%;min-height:86px;padding:8px 6px;background:var(--tile);color:#1a1530;box-shadow:0 6px 0 var(--joint);display:grid;justify-items:center;align-content:center;line-height:1.05}#bosses b{font-size:26px;font-weight:800}#bosses em{font-style:normal;font-size:18px}
@@ -127,11 +149,23 @@ body:has(#nl-badge-frame) #skills{bottom:68px}body:has(#nl-badge-frame) .sheetlo
 <div id="stick" class="hud" hidden><i></i></div>
 <div id="tools" class="hud"><button id="stop" type="button">Tạm dừng</button><button id="mute" type="button" aria-pressed="false">Tắt tiếng</button></div>
 <section id="pause" hidden><h1>Tạm dừng</h1><button id="resume" type="button" class="big">Đánh tiếp</button><button id="quit" type="button" class="alt">Rời trận</button></section>
-<section id="home" class="sheetlow">
-  <div><h1>Cổng vỡ Furedia</h1><p>Lập đội tối đa bốn người, vượt 42 màn qua bảy vùng đất và mời thêm đồng đội. Né sát đòn để làm chậm thời gian.</p><p id="kept" hidden>Trình duyệt này không cho lưu. Hãy chép mã lưu trong Đội hình trước khi đóng trang.</p></div>
-  <div class="row"><button id="play" type="button" class="big">Vào màn đầu tiên</button><button id="maps" type="button" class="alt">Bản đồ</button><button id="endless" type="button" class="alt">Vô tận</button><button id="trial" type="button" class="alt">Thử thách trùm</button><button id="versus" type="button" class="alt">Đấu đội</button><button id="call" type="button" class="alt">Chiêu mộ</button><button id="own" type="button" class="alt">Đội hình</button></div>
-  <ul id="keys"><li><kbd>WASD</kbd>di chuyển</li><li><kbd>Chuột trái</kbd>đánh</li><li><kbd>Space</kbd>né</li><li><kbd>Q</kbd><kbd>E</kbd>chiêu</li><li><kbd>R</kbd>tuyệt kỹ</li><li><kbd>1</kbd>–<kbd>4</kbd>đổi người</li><li><kbd>Esc</kbd>tạm dừng</li></ul>
+<section id="home">
+  <div id="bar"><span class="gold"></span><button type="button" class="install" hidden><canvas data-icon="install"></canvas>Cài game</button><button id="sound" type="button" aria-label="Tiếng" aria-pressed="true"><canvas data-icon="sound"></canvas></button><button id="how" type="button">Cách chơi</button></div>
+  <h1 id="logo"><span>Cổng vỡ</span>Furedia</h1>
+  <div id="go">
+    <p id="kept" hidden>Trình duyệt này không cho lưu. Hãy chép mã lưu trong Đội hình trước khi đóng trang.</p>
+    <div id="crew"><button id="own" type="button"></button><button id="call" type="button"><canvas data-icon="star"></canvas>Chiêu mộ<i hidden>!</i></button></div>
+    <button id="play" type="button" class="big"></button>
+  </div>
+  <nav id="modes" aria-label="Chế độ chơi"><button id="maps" type="button"><canvas data-icon="map"></canvas><span><b>Bản đồ</b><small></small></span></button><button id="endless" type="button"><canvas data-icon="endless"></canvas><span><b>Vô tận</b><small></small></span></button><button id="trial" type="button"><canvas data-icon="boss"></canvas><span><b>Thử thách trùm</b><small></small></span></button><button id="versus" type="button"><canvas data-icon="duel"></canvas><span><b>Đấu đội</b><small></small></span></button></nav>
 </section>
+<section id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden><div>
+  <h1 id="helpTitle">Cách chơi</h1>
+  <ul id="keys"><li><span><kbd>WASD</kbd></span>di chuyển</li><li><span><kbd>Chuột trái</kbd></span>đánh</li><li><span><kbd>Space</kbd></span>né</li><li><span><kbd>Q</kbd><kbd>E</kbd></span>chiêu</li><li><span><kbd>R</kbd></span>tuyệt kỹ</li><li><span><kbd>1</kbd>–<kbd>4</kbd></span>đổi người</li><li><span><kbd>Esc</kbd></span>tạm dừng</li></ul>
+  <ul id="taps"><li><b>Nửa trái</b>kéo để di chuyển</li><li><b>Đánh</b>giữ để đánh liên tục</li><li><b>Né</b>lướt qua đòn</li><li><b>Hàng dưới</b>hai chiêu và tuyệt kỹ</li><li><b>Chân dung</b>chạm để đổi người</li></ul>
+  <ul id="tips"><li><b>Né:</b> né sát lúc bị đánh sẽ làm chậm thời gian.</li><li><b>Đổi người:</b> người sắp gục thì đổi ra, chiêu của họ vẫn hồi.</li><li><b>Tuyệt kỹ:</b> đánh trúng để nạp đầy, rồi dùng khi quái đông hoặc gặp trùm.</li></ul>
+  <div class="row"><button id="helpGo" type="button" class="big"></button><button type="button" class="alt install" hidden>Cài game</button></div>
+</div></section>
 <section id="map" class="full" hidden><div class="head"><button type="button" class="back">Về</button><h1>Bản đồ</h1><span class="gold"></span></div><div id="regions"></div></section>
 <section id="trials" class="full stages" hidden><div class="head"><button type="button" class="back">Về</button><h1>Thử thách trùm</h1><span class="gold"></span></div><div id="bosses"></div></section>
 <section id="duel" class="full" hidden><div class="head"><button type="button" class="back">Về</button><h1>Đấu đội</h1><span class="gold"></span></div>
