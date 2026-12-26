@@ -7,9 +7,19 @@ const FEEL = {
   run: 1.22, attack: 1.2, dodge: 1.1, cancel: .9,        // hero: running, clip speed, how early the next move may cut in
   stop: 1.5, push: 1.3, shake: 1.5,                      // impact: freeze on hit, knockback, screen shake
   foeSpeed: 1.2, foeWind: .72, foeRest: .45, foeDmg: 1.7, foeHp: 1.3, atOnce: 4,
+  skillCd: .8,                                           // skill cooldowns, as a share of the ones in heroes.js
   swapGuard: 4,                                          // seconds before swapping in protects from hits again
   bossSpeed: 1.25, bossHp: 1.6, bossRest: .6, bossRage: 1.2, bossPoise: 700,
 };
+// What a skill is worth against basic attacks. A skill's hits are multiplied by its effect's number and by its
+// weapon class's number (classes whose basic attacks hit harder need stronger skills). Measured so that a skill
+// deals about 2.5 times what basic attacks would in the same time, and an ultimate about 7 seconds of them.
+const POWER = {
+  art: { comet: 1.85, crescent2: 1.7, boulder: 1.4, spikes: 1.5, gale: 1.9, nova: 1.8, ward: 2 },
+  ult: { firering: 1.4, rush: 1.6, earthsplit: 3.8, inferno: 3.5, cyclone: 1.2, orbit: 1.2, heavenbolt: 1.1 },
+  cls: { bow: 1.75, mage: 1.55, great: 1.35, gun: 1.25, dual: 1.2, lance: 1.1 },
+};
+const powerOf = (kit, k) => { const fx = (kit[k].fx || []).map(q => q[1]); return (k === 'ult' ? POWER.ult[fx[0]] : POWER.art[fx.at(-1)]) || 1; };
 let vw = 400, vh = 300, zoom = 3, world;
 const worlds = {}, enter = id => { world = worlds[id] ||= buildWorld(id); };
 
@@ -67,7 +77,10 @@ const G = { run: null, paused: false, paid: 0, lv: { hp: 1, dmg: 1 }, eshots: []
 window.GAME = G;
 const hero = () => G.heroes[G.cur], alive = () => G.foes.filter(f => f.hp > 0 && f.state !== 'spawn');
 const fwd = a => [Math.sin(a * D2R), Math.cos(a * D2R)], yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z) / D2R, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const later = (t, f) => G.later.push({ t, f });
+// Runs f with the hero's strength multiplied; whatever f books for later keeps that strength.
+let power = null;
+function lifted(h, k, f) { const p = h.pow, old = power; h.pow = p * k; power = { h, k }; try { f(); } finally { h.pow = p; power = old; } }
+const later = (t, f) => { const w = power; G.later.push({ t, f: w ? () => lifted(w.h, w.k, f) : f }); };
 
 const rigged = (kit, k = 1) => ({ kit, k, x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, px: 0, py: 0, pz: 0, yaw: 0, pose: { ...kit.stance }, anim: null, phase: 0, time: rnd(9), lag: [0, 0, 0], lagv: [0, 0, 0], whirl: 0, lastYaw: 0, flash: 0, rig: 1,
   ch: Object.fromEntries(Object.entries(kit.chains).map(([n, c]) => [n, Object.assign(new Chain(c[2], c[3], c[4], c[5]), { at: c[0], off: c[1] })])) });
@@ -218,7 +231,7 @@ function rock(a, r) { const I = mm(rotY(a), rotX(a * 1.7)); R.ell([0, 0, 0], I, 
 
 // ---------- control ----------
 const keys = {}, stick = { on: false, x: 0, z: 0 };
-const MAP = { KeyJ: 'atk', KeyK: 's1', KeyL: 's2', KeyI: 'ult', KeyU: 'ult', Space: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge' };
+const MAP = { KeyJ: 'atk', KeyQ: 's1', KeyE: 's2', KeyR: 'ult', KeyK: 's1', KeyL: 's2', KeyI: 'ult', KeyU: 'ult', Space: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge' };
 const press = k => { if (!G.demo && !G.paused) hero().buf = { k, t: G.time }; };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -228,7 +241,7 @@ addEventListener('keydown', e => {
   if (/Space|Arrow/.test(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
-cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('contextmenu', e => { if (!G.demo) e.preventDefault(); }); // the right button casts, also over the HUD
 cv.addEventListener('pointerdown', e => {
   if (G.demo || G.paused) return;
   if (e.pointerType === 'mouse') { press(e.button === 2 ? 's1' : 'atk'); keys.mouse = e.button === 0; return; }
@@ -247,6 +260,7 @@ function intent(h) {
   if (h.think <= 0) { h.think = .1; const c = Math.random(); if (h.ult >= 100 && d < 110) h.buf = { k: 'ult', t: G.time }; else if (f.state === 'act' && d < 60 && c < .25) h.buf = { k: 'dodge', t: G.time }; else if (d < 150 && c < .1 && h.cd.s1 <= 0) h.buf = { k: 's1', t: G.time }; else if (d < 80 && c < .16 && h.cd.s2 <= 0) h.buf = { k: 's2', t: G.time }; else if (d < (h.kit.range ? 130 : 40) + f.r) h.buf = { k: 'atk', t: G.time }; }
   return d > (h.kit.range ? 100 : 30) + f.r ? [(f.x - h.x) / d, (f.z - h.z) / d] : null;
 }
+const cdOf = (kit, k) => kit[k].cd * FEEL.skillCd;
 const paceOf = e => e.hero ? (e.kind === 'ult' ? 1 : e.kind === 'dodge' ? FEEL.dodge : FEEL.attack) : e.hp < e.max * .5 ? FEEL.bossRage : 1;
 function play(h, def, kind) { h.pose = { ...h.pose, sp: wrap(h.pose.sp), wa: wrap(h.pose.wa), ra: wrap(h.pose.ra), la: wrap(h.pose.la) }; Object.assign(h, { from: h.pose, anim: def, animT: 0, kind, hitN: 0, fxN: 0, seenOnce: new Set }); }
 function face(h, mv, snap) { if (mv) h.yaw = Math.atan2(mv[0], mv[1]) / D2R; h.steer = !!mv; const f = aim(h, snap); if (f) h.yaw = yawTo(h, f); }
@@ -259,7 +273,7 @@ function act(h, mv) {
   if (!free) return;
   if (b.k === 'atk') { h.buf = null; if (!(h.kind === 'atk' && h.anim) && G.time - h.stepT > .5) h.step = 0; face(h, mv, h.kit.range || 90); play(h, K.combo[h.step], 'atk'); h.step = (h.step + 1) % K.combo.length; return; }
   if (b.k === 'ult') { h.buf = null; if (h.ult < 100) return; h.ult = 0; face(h, mv, 200); play(h, K.ult, 'ult'); G.cut = calm ? 0 : .62; G.cutHero = h; if (!G.demo) say(K.ult.name, .7, !calm); SFX.ult(); return; }
-  h.buf = null; if (h.cd[b.k] > 0) return; h.cd[b.k] = K[b.k].cd; face(h, mv, 200); play(h, K[b.k], b.k);
+  h.buf = null; if (h.cd[b.k] > 0) return; h.cd[b.k] = cdOf(K, b.k); face(h, mv, 200); play(h, K[b.k], b.k);
 }
 function swap(i, force) {
   const a = hero(), b = G.heroes[i]; if (!b || i === G.cur || b.hp <= 0 || (!force && (G.demo ? 0 : a.kind === 'ult' && a.anim) || G.over)) return;
@@ -317,7 +331,7 @@ function tickHero(h) {
   if (h.anim && h.anim.turn && Math.abs(h.animT - h.anim.turn) < DT) { const f = aim({ ...h, steer: 0 }, 160); if (f) h.yaw = yawTo(h, f); }
   drive(h); h.x += h.vx * DT; h.z += h.vz * DT; h.vx *= .84; h.vz *= .84; inside(h);
   const d = h.anim; tickRig(h);
-  if (d) { const t = h.animT; while (d.hits && d.hits[h.hitN] && t >= d.hits[h.hitN].t) { const a = d.hits[h.hitN++]; strike({ ...a, x: h.x, z: h.z, yaw: h.yaw, ult: h.kind === 'ult' }); } while (d.fx && d.fx[h.fxN] && t >= d.fx[h.fxN][0]) { const q = d.fx[h.fxN++]; FX[q[1]](h, q[2] || {}); } }
+  if (d) lifted(h, h.kind === 's1' || h.kind === 's2' || h.kind === 'ult' ? powerOf(h.kit, h.kind) * (POWER.cls[h.kit.cls] || 1) : 1, () => { const t = h.animT; while (d.hits && d.hits[h.hitN] && t >= d.hits[h.hitN].t) { const a = d.hits[h.hitN++]; strike({ ...a, x: h.x, z: h.z, yaw: h.yaw, ult: h.kind === 'ult' }); } while (d.fx && d.fx[h.fxN] && t >= d.fx[h.fxN][0]) { const q = d.fx[h.fxN++]; FX[q[1]](h, q[2] || {}); } });
   if (h.block > 0) h.block -= DT; if (h.ward > 0 && (h.wardT -= DT) <= 0) h.ward = 0;
   if (G.demo && (G.showT = (G.showT || 0) + DT) > 6 && !h.anim) { G.showT = 0; swap((G.cur + 1) % G.heroes.length); }
 }
@@ -540,7 +554,7 @@ function buildHud() {
 function hud(all) {
   const h = hero(); document.querySelectorAll('#party button').forEach((b, i) => { const q = G.heroes[i], bar = b.querySelector('.bar'); bar.firstChild.style.transform = `scaleX(${q.hp / q.max})`; bar.classList.toggle('low', q.hp < q.max * .3); b.classList.toggle('on', i === G.cur); b.classList.toggle('out', q.hp <= 0); });
   if (all) { document.documentElement.style.setProperty('--hue', h.kit.hue); for (const k of ['s1', 's2', 'ult']) $(`#${k} span`).textContent = h.kit[k].name; }
-  for (const k of ['s1', 's2']) $(`#${k} i`).style.transform = `scaleY(${h.cd[k] / h.kit[k].cd})`; $('#ult i').style.transform = `scaleY(${1 - h.ult / 100})`; $('#ult').classList.toggle('ready', h.ult >= 100);
+  for (const k of ['s1', 's2']) $(`#${k} i`).style.transform = `scaleY(${h.cd[k] / cdOf(h.kit, k)})`; $('#ult i').style.transform = `scaleY(${1 - h.ult / 100})`; $('#ult').classList.toggle('ready', h.ult >= 100);
   const b = G.foes.find(f => f.kit.boss); $('#boss').hidden = !b; if (b) { $('#boss span').textContent = b.title || b.kit.name; $('#boss i').style.transform = `scaleX(${Math.max(0, b.hp / b.max)})`; }
   const c = $('#combo'); if (c) c.textContent = G.combo > 2 ? `${G.combo} đòn liên tiếp` : '';
 }

@@ -68,7 +68,7 @@ function detail() {
   show = Object.assign(G.rigged(h, h.k), { show: 1, id, hero: 1, yaw: 24 }); showT = 0; showN = 0; $('#card').style.setProperty('--c', h.hue);
   $('#who').textContent = h.name; $('#kin').textContent = h.kin.includes('sao') ? h.kin : `${STAR(h.rare)} · ${h.kin}`;
   $('#stats').innerHTML = [['Máu', Math.round(h.hp * META.healthAt(l)), h.hp / 480], ['Sức đánh', Math.round(pow * 100), (h.pow || 1) / 1.4], ['Tốc độ', h.speed, h.speed / 150]].map(([a, v, q]) => `<div><dt>${a}</dt><dd>${num(v)}</dd><i style="width:${Math.min(100, q * 100)}%"></i></div>`).join('');
-  $('#arts').innerHTML = [['K', h.s1], ['L', h.s2], ['I', h.ult]].map(([k, a]) => `<li><kbd>${k}</kbd>${a.name}</li>`).join('');
+  $('#arts').innerHTML = [['Q', h.s1], ['E', h.s2], ['R', h.ult]].map(([k, a]) => `<li><kbd>${k}</kbd>${a.name}</li>`).join('');
   const box = $('#acts'); note('');
   if (!own) { const u = META.unlock(id); box.innerHTML = u.kind === 'buy' ? `<button type="button" class="big" id="buy" ${u.ok ? '' : 'disabled'}>Mời với ${num(u.price)} vàng</button>` : ''; note(u.text); if ($('#buy')) $('#buy').onclick = () => { if (META.buy(id)) refresh(`${h.name} đã gia nhập`); }; $('#lv').textContent = 'Chưa mở khoá'; return; }
   $('#lv').textContent = `Cấp ${l}/${META.MAX}`;
