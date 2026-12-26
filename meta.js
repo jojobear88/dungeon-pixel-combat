@@ -15,7 +15,8 @@ const NEW = { slime: 1, rabbit: 2, golem: 7, wisp: 13, boar: 3, mother: 4, turtl
 
 // free characters for clearing a stage for the first time, or for reaching a wave in endless mode
 const GIFTS = { 2: 'draeven', 4: 'rodrick', 6: 'sakura', 9: 'ryota', 12: 'thorn', 18: 'lycaon', 24: 'orem', 30: 'kuro' }, WAVE_GIFTS = { 15: 'blaidd', 25: 'asgore' };
-const PRICE = { 4: 800, 5: 2400, 6: 7000 }, NEEDS = { 4: 0, 5: 6, 6: 18 };
+// Recruiting is paid with gold earned in play, never with money. Odds are in percent.
+const RECRUIT = { price: 900, odds: { 4: 75, 5: 21, 6: 4 }, sure: 60, refund: { 4: 60, 5: 120, 6: 300 } };
 const START = ['kosu', 'jinpei', 'karma', 'miella'];
 
 const powerAt = l => 1 + (l - 1) * .045, healthAt = l => 1 + (l - 1) * .04;
@@ -23,13 +24,13 @@ const cost = l => Math.round(20 + 6 * l ** 1.25);              // gold to go fro
 const stageLevel = n => Math.round(1 + (n - 1) * 1.45), waveLevel = w => Math.round(1 + (w - 1) * 1.1);
 const stageGold = n => 200 + 60 * (n - 1) + (n % PER ? 0 : 200), waveGold = w => 40 + 12 * w + (w % 10 ? 0 : 20 * w);
 
-const blank = () => ({ v: 1, gold: 0, heroes: Object.fromEntries(START.map(id => [id, 1])), team: [...START], stage: 0, best: 0, trials: {}, duel: 0 });
+const blank = () => ({ v: 1, gold: 0, heroes: Object.fromEntries(START.map(id => [id, 1])), team: [...START], stage: 0, best: 0, trials: {}, duel: 0, pity: 0 });
 // anything read back is checked, so an old or damaged save can never break the game
 function clean(d) {
   const s = blank(); if (!d || typeof d !== 'object') return s;
   const int = (v, a, b) => Math.min(b, Math.max(a, Math.floor(+v) || a));
   s.gold = int(d.gold, 0, 1e9); s.stage = int(d.stage, 0, STAGES); s.best = int(d.best, 0, 1e6);
-  s.duel = int(d.duel, 0, LADDER.length); for (const { id } of REGIONS) { const t = d.trials && Object.hasOwn(d.trials, id) && d.trials[id]; if (Array.isArray(t)) s.trials[id] = TIERS.map((_, i) => Math.min(35999, Math.max(0, Math.round(+t[i]) || 0))); }
+  s.pity = int(d.pity, 0, RECRUIT.sure - 1); s.duel = int(d.duel, 0, LADDER.length); for (const { id } of REGIONS) { const t = d.trials && Object.hasOwn(d.trials, id) && d.trials[id]; if (Array.isArray(t)) s.trials[id] = TIERS.map((_, i) => Math.min(35999, Math.max(0, Math.round(+t[i]) || 0))); }
   for (const id in d.heroes || {}) if (Object.hasOwn(HEROES, id)) s.heroes[id] = int(d.heroes[id], 1, MAX);
   if (Array.isArray(d.team)) { const t = [...new Set(d.team)].filter(id => Object.hasOwn(s.heroes, id)).slice(0, 4); if (t.length) s.team = t; }
   return s;
@@ -81,6 +82,8 @@ function readTeam(code) {
   for (const p of c.slice(TAG.length).split('-')) { const m = /^([a-z]{1,20})\.(\d{1,3})$/.exec(p); if (!m || !Object.hasOwn(HEROES, m[1]) || seen.has(m[1])) return null; seen.add(m[1]); team.push([m[1], Math.min(MAX, Math.max(1, +m[2]))]); }
   return team.length && team.length <= 4 ? team : null;
 }
+// everyone who is not a stage or wave reward can be drawn, the starting four included (they only gain levels)
+const POOL = { 4: [], 5: [], 6: [] }, REWARDS = new Set([...Object.values(GIFTS), ...Object.values(WAVE_GIFTS)]); for (const id in HEROES) if (!REWARDS.has(id)) POOL[HEROES[id].rare].push(id);
 try { S_ = clean(JSON.parse(localStorage.getItem(KEY))); } catch { }
 const give = id => { if (S_.heroes[id]) return null; S_.heroes[id] = 1; if (S_.team.length < 4) S_.team.push(id); return id; };
 
@@ -99,10 +102,20 @@ window.META = {
   unlock(id) { // how this character joins: { kind, text, price, ok }
     for (const n in GIFTS) if (GIFTS[n] === id) return { kind: 'stage', text: `Vượt màn ${Math.ceil(n / PER)}-${(n - 1) % PER + 1} để mở khoá` };
     for (const w in WAVE_GIFTS) if (WAVE_GIFTS[w] === id) return { kind: 'wave', text: `Vượt đợt ${w} ở chế độ Vô tận để mở khoá` };
-    const h = HEROES[id], need = NEEDS[h.rare], price = PRICE[h.rare]; if (S_.stage < need) return { kind: 'locked', price, text: `Mời được sau khi vượt màn ${need / PER}-${PER}, giá ${price} vàng` };
-    return { kind: 'buy', price, ok: S_.gold >= price, text: S_.gold >= price ? '' : `Còn thiếu ${price - S_.gold} vàng` };
+    return { kind: 'recruit', text: 'Nhận được khi Chiêu mộ' };
   },
-  buy(id) { const u = this.unlock(id); if (this.has(id) || u.kind !== 'buy' || !u.ok) return false; S_.gold -= u.price; give(id); save(); return true; },
+  RECRUIT,
+  get pool() { return POOL; }, get sureIn() { return RECRUIT.sure - S_.pity; },
+  // Pays, draws and saves in one go, before anything is shown, so a reload cannot take a draw back. Null when gold is short.
+  recruit(n) {
+    const pay = RECRUIT.price * n; if (n !== 1 && n !== 10 || S_.gold < pay) return null; S_.gold -= pay; const out = [], { odds, sure, refund } = RECRUIT;
+    for (let i = 0; i < n; i++) {
+      const five = n === 10 && i === 9 && !out.some(o => o.rare > 4), x = Math.random() * (five ? odds[5] + odds[6] : 100), rare = S_.pity >= sure - 1 || x < odds[6] ? 6 : five || x < odds[6] + odds[5] ? 5 : 4, l = POOL[rare], id = l[Math.random() * l.length | 0];
+      S_.pity = rare === 6 ? 0 : S_.pity + 1;
+      if (give(id)) out.push({ id, rare, fresh: true }); else if (S_.heroes[id] < MAX) out.push({ id, rare, level: ++S_.heroes[id] }); else { S_.gold += refund[rare]; out.push({ id, rare, refund: refund[rare] }); }
+    }
+    save(); return out;
+  },
   // the most levels, up to n, that the purse allows
   quote(id, n) { let l = this.level(id), g = 0, k = 0; while (k < n && l < MAX && g + cost(l) <= S_.gold) { g += cost(l); l++; k++; } return { levels: k, gold: g }; },
   upgrade(id, n) { const q = this.quote(id, n); if (!this.has(id) || !q.levels) return 0; S_.gold -= q.gold; S_.heroes[id] += q.levels; save(); return q.levels; },
