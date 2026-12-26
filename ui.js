@@ -3,10 +3,10 @@
 const { HEROES, ELEMENTS, CLASSES } = CAST, G = window.GAME, $ = s => document.querySelector(s), num = n => n.toLocaleString('vi-VN');
 for (const [id, rare] of [['kosu', 5], ['jinpei', 6], ['karma', 4], ['miella', 4]]) HEROES[id].rare = rare;
 const IDS = Object.keys(HEROES), STAR = r => `${r} sao`;
-const SCREENS = ['#home', '#map', '#team', '#result'];
+const SCREENS = ['#home', '#map', '#team', '#result', '#trials', '#duel'], PAGES = ['#map', '#team', '#trials', '#duel'];
 let pending = null, picked = null, show = null, showT = 0, showN = 0, filter = 'all';
 
-function open(id) { for (const s of SCREENS) $(s).hidden = s !== id; document.body.classList.toggle('sheet', id === '#map' || id === '#team'); document.querySelectorAll('.gold').forEach(e => { e.textContent = `${num(META.s.gold)} vàng`; }); }
+function open(id) { for (const s of SCREENS) $(s).hidden = s !== id; document.body.classList.toggle('sheet', PAGES.includes(id)); document.querySelectorAll('.gold').forEach(e => { e.textContent = `${num(META.s.gold)} vàng`; }); }
 const next = () => Math.min(META.STAGES, META.s.stage + 1), stageName = n => `${Math.ceil(n / META.PER)}-${(n - 1) % META.PER + 1}`;
 
 // ---------- portraits: drawn once each, a few per frame ----------
@@ -38,14 +38,34 @@ function map() {
   $('#regions .now')?.scrollIntoView({ block: 'center' });
 }
 
+// ---------- boss trials ----------
+function trials() {
+  open('#trials');
+  $('#bosses').innerHTML = META.REGIONS.map((r, i) => { const T = THEMES[r.id], can = META.s.stage >= (i + 1) * META.PER; return `<section style="background:${T.grass[i === 2 ? 0 : 1]};--tile:${T.tiles[3]};--joint:${T.joint}"><div class="info"><h2>${r.bossName}</h2><p>${can ? r.name : `Vượt màn ${i + 1}-${META.PER} để mở`}</p></div><ol>${META.TIERS.map((t, k) => { const best = META.best(i, k), open_ = can && (!k || META.best(i, k - 1) > 0); return `<li><button type="button" data-r="${i}" data-t="${k}" ${open_ ? '' : 'disabled'} class="${best ? 'won' : ''}"><b>${t.name}</b><span>Cấp ${META.trialLevel(i, k)}${best ? ` · ${META.clock(best)}` : ''}</span><em>${num(META.trialGold(i, k, best > 0))} vàng</em></button></li>`; }).join('')}</ol></section>`; }).join('');
+  $('#bosses').querySelectorAll('button').forEach(b => { b.onclick = () => pick({ mode: 'trial', r: +b.dataset.r, t: +b.dataset.t }); });
+}
+$('#trial').onclick = () => trials();
+
+// ---------- team duels ----------
+function duel() {
+  open('#duel'); $('#mine').value = META.teamCode(); $('#duelNote').textContent = '';
+  $('#ladder').innerHTML = META.LADDER.map((d, i) => { const won = i < META.s.duel, can = i <= META.s.duel; return `<li><button type="button" data-i="${i}" ${can ? '' : 'disabled'} class="${won ? 'won' : i === META.s.duel ? 'now' : ''}"><span class="mug">${d.team.map(([id]) => faceTag(id)).join('')}</span><b>${i + 1}. ${d.name}</b><span>Cấp ${d.level} · ${won ? 'Đã thắng' : can ? `${num(d.gold)} vàng` : 'Thắng đội trước để mở'}</span></button></li>`; }).join('');
+  $('#ladder').querySelectorAll('button').forEach(b => { b.onclick = () => pick({ mode: 'duel', i: +b.dataset.i }); }); paintFaces($('#ladder'));
+}
+$('#versus').onclick = () => duel();
+$('#copyTeam').onclick = async () => { const c = $('#mine'); c.select(); try { await navigator.clipboard.writeText(c.value); $('#duelNote').textContent = 'Đã chép mã đội. Gửi cho bạn bè để họ đấu với đội của bạn.'; } catch { $('#duelNote').textContent = 'Hãy chép mã đang được chọn.'; } };
+$('#fight').onclick = () => { const team_ = META.readTeam($('#theirs').value); if (!team_) { $('#duelNote').textContent = 'Mã đội không đúng. Hãy chép lại toàn bộ mã.'; return; } pick({ mode: 'duel', i: -1, team: team_, even: $('#even').checked }); };
+
 // ---------- team select ----------
 function pick(p) { pending = p; team(); }
-const runOf = p => p.mode === 'stage' ? META.stage(p.n) : { mode: 'endless', from: p.from };
-function goText() { if (!pending) return 'Chọn màn'; return pending.mode === 'stage' ? `Vào màn ${stageName(pending.n)}` : `Vào từ đợt ${pending.from}`; }
+const runOf = p => Object.assign(p.mode === 'stage' ? META.stage(p.n) : p.mode === 'trial' ? META.trial(p.r, p.t) : p.mode === 'duel' ? (p.i < 0 ? META.friend(p.team, p.even) : META.duel(p.i)) : { mode: 'endless', from: p.from }, { pend: p });
+function goText() { if (!pending) return 'Chọn màn'; return pending.mode === 'stage' ? `Vào màn ${stageName(pending.n)}` : pending.mode === 'endless' ? `Vào từ đợt ${pending.from}` : pending.mode === 'trial' ? 'Đấu trùm' : 'Vào đấu'; }
+const levelOf = p => p.mode === 'stage' ? META.stageLevel(p.n) : p.mode === 'trial' ? META.trialLevel(p.r, p.t) : p.mode === 'duel' ? (p.i < 0 ? (p.even ? 0 : Math.max(...p.team.map(t => t[1]))) : META.LADDER[p.i].level) : META.endlessWave(p.from).level;
+const titleOf = p => p.mode === 'stage' ? `Chọn đội cho màn ${stageName(p.n)}` : p.mode === 'endless' ? 'Chọn đội cho Vô tận' : `Chọn đội: ${runOf(p).name}`;
+const adviceOf = p => { const l = levelOf(p), tip = p.mode === 'trial' ? META.TIERS[p.t].twist : p.mode === 'duel' && p.even ? `Cả hai đội đều cấp ${META.EVEN}` : p.mode === 'stage' && META.stage(p.n).hold ? `Trụ vững ${META.stage(p.n).hold} giây` : ''; return [l && `Cấp nên có: ${l}`, tip].filter(Boolean).join(' · '); };
 function team() {
   open('#team'); picked = picked && HEROES[picked] ? picked : META.s.team[0];
-  $('#teamTitle').textContent = pending ? (pending.mode === 'stage' ? `Chọn đội cho màn ${stageName(pending.n)}` : 'Chọn đội cho Vô tận') : 'Đội hình';
-  const lvl = pending ? (pending.mode === 'stage' ? META.stageLevel(pending.n) : META.endlessWave(pending.from).level) : 0; $('#advice').textContent = lvl ? `Cấp nên có: ${lvl}` : '';
+  $('#teamTitle').textContent = pending ? titleOf(pending) : 'Đội hình'; $('#advice').textContent = pending ? adviceOf(pending) : '';
   $('#start').textContent = goText(); $('#from').hidden = pending?.mode !== 'endless' || META.checkpoint < 2; if (pending?.mode === 'endless') $('#from').textContent = pending.from > 1 ? 'Đổi sang đợt 1' : `Đổi sang đợt ${META.checkpoint}`;
   slots(); grid(); detail();
 }
@@ -85,7 +105,15 @@ $('#copy').onclick = async () => { const c = $('#code'); c.value = META.code(); 
 $('#load').onclick = () => { if (META.load($('#code').value)) { picked = null; team(); $('#codeNote').textContent = 'Đã nạp tiến trình.'; } else $('#codeNote').textContent = 'Mã không đúng. Hãy chép lại toàn bộ mã.'; };
 
 // ---------- result ----------
+function versusResult(r) { // trials and duels
+  open('#result'); const { run, win } = r, boss = run.mode === 'trial', next_ = win && (boss ? run.tier < 2 && { ...run.pend, t: run.tier + 1 } : run.rung >= 0 && run.rung + 1 < META.LADDER.length && { ...run.pend, i: run.rung + 1 });
+  $('#resTitle').textContent = win ? (boss ? `Hạ ${run.name}` : `Thắng ${run.name}`) : 'Cả đội gục ngã'; $('#resGold').textContent = r.gold ? `+${num(r.gold)} vàng` : '';
+  $('#resNote').textContent = win ? (boss ? `Thời gian ${META.clock(r.time)}${r.record ? ', kỷ lục mới' : ''}. ${r.first ? 'Thưởng hạ lần đầu.' : `Tốt nhất ${META.clock(META.best(run.region, run.tier))}.`}` : r.first ? 'Thưởng thắng lần đầu.' : 'Trận này không có vàng.') : 'Nâng cấp nhân vật hoặc đổi đội rồi thử lại.';
+  $('#resNew').innerHTML = ''; $('#again').textContent = next_ ? (boss ? `Thử mức ${META.TIERS[next_.t].name}` : 'Đấu đội tiếp theo') : win ? (boss ? 'Danh sách trùm' : 'Danh sách đội') : 'Đánh lại';
+  $('#again').onclick = () => next_ ? pick(next_) : win ? (boss ? trials() : duel()) : G.begin(runOf(run.pend)); $('#toTeam').onclick = () => pick(run.pend); $('#again').focus();
+}
 function result(r) {
+  if (r.run.mode === 'trial' || r.run.mode === 'duel') return versusResult(r);
   open('#result'); const { run, win } = r, st = run.mode === 'stage', done = (run.wave || run.from) - (run.mode === 'endless' ? 1 : 0);
   $('#resTitle').textContent = win ? `Đã qua ${run.name.toLowerCase()}` : st ? 'Cả đội gục ngã' : `Dừng ở đợt ${run.wave || run.from}`;
   $('#resGold').textContent = r.gold ? `+${num(r.gold)} vàng` : 'Chưa có vàng';
@@ -105,7 +133,7 @@ function frame() {
   if (!show.anim && ++showT > 70) { showT = 0; const k = show.kit, l = [...k.combo, k.s1, k.s2]; G.play(show, l[showN++ % l.length], 'atk'); }
   G.tickRig(show); G.paint(show); sg.clearRect(0, 0, 120, 104); sg.fillStyle = '#1a153055'; for (let j = -5; j <= 5; j++) { const w = Math.round(13 * Math.sqrt(1 - (j / 5.5) ** 2)); sg.fillRect(60 - w, 86 + j, w * 2, 1); } sg.drawImage(R.end(), 60 - OX, 86 - OY);
 }
-window.UI = { home, map, team, result, frame, hide() { for (const s of SCREENS) $(s).hidden = true; document.body.classList.remove('sheet'); },
+window.UI = { home, map, trials, duel, team, result, frame, hide() { for (const s of SCREENS) $(s).hidden = true; document.body.classList.remove('sheet'); },
   key(e) { if (e.code === 'Escape' && $('#home').hidden) return home(); if (e.code !== 'Enter' || e.repeat || /BUTTON|SELECT|TEXTAREA|SUMMARY/.test(document.activeElement?.tagName)) return; const s = SCREENS.find(q => !$(q).hidden); $({ '#home': '#play', '#team': '#start', '#result': '#again' }[s] || '#none')?.click(); } };
 home(); G.launch();
 }

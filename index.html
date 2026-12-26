@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Furedia pixel combat</title>
-<meta name="claude:search" content="A playable pixel-art action RPG set in the dungeons of Furedia. Pick a team of up to four from 84 beast-folk heroes, clear 30 stages across five regions with bosses, or fight endless waves. Earn gold to level heroes from 1 to 100 and recruit new ones. Sword, gun, bow, fist, whip and magic combos by keyboard or touch. Vietnamese interface, colourful top-down hack and slash.">
+<meta name="claude:search" content="A playable pixel-art action RPG set in the dungeons of Furedia. Pick a team of up to four from 84 beast-folk heroes, clear 42 stages across seven regions, take on boss trials, duel other teams, or fight endless waves. Earn gold to level heroes from 1 to 100 and recruit new ones. Sword, gun, bow, fist, whip and magic combos by keyboard or touch. Vietnamese interface, colourful top-down hack and slash.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0e2f3a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -90,6 +90,15 @@ kbd{font:inherit;font-weight:800;background:var(--ink);color:#1a1530;padding:0 7
 #team{display:block;overflow-y:auto}#pool{padding:0 16px}#tools2{padding-right:0}#grid{overflow:visible;padding-inline:0}#card{overflow:visible;padding:0 16px 14px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:0 14px}#card>*{grid-column:2}#stage{grid-column:1;grid-row:1/5;align-self:start}#show{width:120px;height:104px;margin:0}#who{margin:0;font-size:32px}#arts,#acts,#hint{grid-column:1/-1}#stats div{grid-template-columns:76px 52px minmax(0,1fr)}
 #foot{position:sticky;bottom:0;gap:8px}#slots{flex-basis:100%}#slots>*{min-height:44px;justify-content:center}#slots span{display:none}#slots canvas{width:44px;height:44px}#start{flex:1}}
 @media(max-height:460px){.sheetlow{padding-block:14px}#home p,#home #keys{display:none}#party button:not(.on) b{display:none}#party button:not(.on){grid-template-columns:34px 60px}#party button:not(.on) canvas{width:34px;height:34px}#team{display:block;overflow-y:auto}#grid,#card{overflow:visible}#foot{position:sticky;bottom:0}}
+#bosses section{padding:16px max(16px,3vw) 20px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px 20px;align-items:center;text-shadow:0 2px 0 #0008}
+#bosses ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-shadow:none}
+#bosses button,#ladder button{width:100%;min-height:86px;padding:8px 6px;background:var(--tile);color:#1a1530;box-shadow:0 6px 0 var(--joint);display:grid;justify-items:center;align-content:center;line-height:1.05}#bosses b{font-size:26px;font-weight:800}#bosses em{font-style:normal;font-size:18px}
+#duel{padding-bottom:84px}#friend{padding:4px max(16px,3vw) 18px;display:grid;gap:6px;max-width:760px}#friend .row{flex-wrap:nowrap}#friend input:not([type]){flex:1;font:inherit;color:var(--ink);background:#0a222b;border:0;box-shadow:inset 0 0 0 2px #2f7484;min-height:48px;padding:4px 10px;user-select:text;-webkit-user-select:text;touch-action:manipulation}#friend .alt,#friend .big{flex:none;min-height:48px;font-size:21px}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.tick input{width:24px;height:24px;accent-color:var(--coral)}#duelNote{min-height:24px;color:#ffd24f}
+#rungs{padding:0 max(16px,3vw) 10px}#ladder{margin:0;padding:0 max(16px,3vw) 8px;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 12px}
+#ladder button{--tile:#1d5563;--joint:#0a222b;color:var(--ink);min-height:118px}#ladder .now{background:var(--coral);color:#2a1020;box-shadow:0 6px 0 #a8453d}#ladder b{font-size:23px;font-weight:800;margin-top:6px}.mug{display:flex;gap:4px}.mug canvas{width:44px;height:44px;image-rendering:pixelated;background:var(--c)}
+@media(max-width:800px){#bosses section{grid-template-columns:minmax(0,1fr)}#bosses b{font-size:22px}}
+#map,#trials{padding-bottom:84px}
 /* Netlify's free plan pins a 197x64 badge to the bottom-right corner. While it is on the page, the controls sit above it. */
 body:has(#nl-badge-frame) #skills{bottom:68px}body:has(#nl-badge-frame) .sheetlow{padding-bottom:68px}body:has(#nl-badge-frame) #foot{padding-bottom:68px}
 @media(max-width:640px){body:has(#nl-badge-frame) #boss{bottom:212px}}
@@ -112,11 +121,19 @@ body:has(#nl-badge-frame) #skills{bottom:68px}body:has(#nl-badge-frame) .sheetlo
 <div id="tools" class="hud"><button id="stop" type="button">Tạm dừng</button><button id="mute" type="button" aria-pressed="false">Tắt tiếng</button></div>
 <section id="pause" hidden><h1>Tạm dừng</h1><button id="resume" type="button" class="big">Đánh tiếp</button><button id="quit" type="button" class="alt">Rời trận</button></section>
 <section id="home" class="sheetlow">
-  <div><h1>Cổng vỡ Furedia</h1><p>Lập đội tối đa bốn người, vượt 30 màn qua năm vùng đất và mời thêm đồng đội. Né sát đòn để làm chậm thời gian.</p><p id="kept" hidden>Trình duyệt này không cho lưu. Hãy chép mã lưu trong Đội hình trước khi đóng trang.</p></div>
-  <div class="row"><button id="play" type="button" class="big">Vào màn đầu tiên</button><button id="maps" type="button" class="alt">Bản đồ</button><button id="endless" type="button" class="alt">Vô tận</button><button id="own" type="button" class="alt">Đội hình</button></div>
+  <div><h1>Cổng vỡ Furedia</h1><p>Lập đội tối đa bốn người, vượt 42 màn qua bảy vùng đất và mời thêm đồng đội. Né sát đòn để làm chậm thời gian.</p><p id="kept" hidden>Trình duyệt này không cho lưu. Hãy chép mã lưu trong Đội hình trước khi đóng trang.</p></div>
+  <div class="row"><button id="play" type="button" class="big">Vào màn đầu tiên</button><button id="maps" type="button" class="alt">Bản đồ</button><button id="endless" type="button" class="alt">Vô tận</button><button id="trial" type="button" class="alt">Thử thách trùm</button><button id="versus" type="button" class="alt">Đấu đội</button><button id="own" type="button" class="alt">Đội hình</button></div>
   <ul id="keys"><li><kbd>WASD</kbd>di chuyển</li><li><kbd>Chuột trái</kbd>đánh</li><li><kbd>Space</kbd>né</li><li><kbd>Q</kbd><kbd>E</kbd>chiêu</li><li><kbd>R</kbd>tuyệt kỹ</li><li><kbd>1</kbd>–<kbd>4</kbd>đổi người</li><li><kbd>Esc</kbd>tạm dừng</li></ul>
 </section>
 <section id="map" class="full" hidden><div class="head"><button type="button" class="back">Về</button><h1>Bản đồ</h1><span class="gold"></span></div><div id="regions"></div></section>
+<section id="trials" class="full stages" hidden><div class="head"><button type="button" class="back">Về</button><h1>Thử thách trùm</h1><span class="gold"></span></div><div id="bosses"></div></section>
+<section id="duel" class="full" hidden><div class="head"><button type="button" class="back">Về</button><h1>Đấu đội</h1><span class="gold"></span></div>
+  <div id="friend"><h2>Đấu với đội của bạn bè</h2><p>Máy sẽ điều khiển đội của bạn bè theo mã đội họ gửi.</p>
+    <label for="mine">Mã đội của tôi</label><div class="row"><input id="mine" readonly><button id="copyTeam" type="button" class="alt">Chép mã đội</button></div>
+    <label for="theirs">Mã đội của bạn bè</label><div class="row"><input id="theirs" maxlength="160" spellcheck="false" autocomplete="off" autocapitalize="off"><button id="fight" type="button" class="big">Đấu</button></div>
+    <label class="tick"><input id="even" type="checkbox" checked> Hai đội cùng cấp 30</label><p id="duelNote" role="status"></p></div>
+  <h2 id="rungs">Bảng thách đấu</h2><ol id="ladder"></ol>
+</section>
 <section id="team" class="full" hidden>
   <div class="head"><button type="button" class="back">Về</button><h1 id="teamTitle">Đội hình</h1><span class="gold"></span></div>
   <div id="card">
@@ -138,6 +155,7 @@ body:has(#nl-badge-frame) #skills{bottom:68px}body:has(#nl-badge-frame) .sheetlo
 <script src="cast.js"></script>
 <script src="heroes.js"></script>
 <script src="foes.js"></script>
+<script src="beasts.js"></script>
 <script src="meta.js"></script>
 <script src="world.js"></script>
 <script src="game.js"></script>

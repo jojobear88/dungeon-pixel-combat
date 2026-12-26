@@ -1,9 +1,9 @@
 // Offline support. Game files are network-first, so a new deploy shows up on the next online visit;
 // the cached copy is used only when the network fails. A new game file must be added to SHELL.
 // Raise VERSION when SHELL or the caching rules change.
-const VERSION = 'v1', PREFIX = 'furedia-pixel-';
+const VERSION = 'v2', PREFIX = 'furedia-pixel-';
 const GAME = `${PREFIX}game-${VERSION}`, FONTS = `${PREFIX}fonts-${VERSION}`;
-const SHELL = ['./', 'rig.js', 'cast.js', 'heroes.js', 'foes.js', 'meta.js', 'world.js', 'game.js', 'ui.js',
+const SHELL = ['./', 'rig.js', 'cast.js', 'heroes.js', 'foes.js', 'beasts.js', 'meta.js', 'world.js', 'game.js', 'ui.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Handjet:wght@500;700;800&display=swap';
 const ROOT = new URL('./', self.location).href, KNOWN = new Set(SHELL.map(p => new URL(p, ROOT).href));

@@ -21,6 +21,10 @@ const THEMES = {
     tree: 'dead', leaf: ['#ff8a2b', '#e0432a', '#ffb03a', '#ff6a2b', '#e0432a'], bark: '#3a2834', bush: ['#6a3f40', '#a83a2c', '#54343c'], rock: '#5a4450', cap: '#e0552a', stone: '#86707a', ivy: '#e0552a', vort: ['#3a0f20', '#8a1f28', '#e0432a', '#ff9a34', '#fff0b0'], air: ['#ffe08a', '#ff8a2b', '#e0432a'], wind: [6, 30] },
   void: { back: '#17102e', grass: ['#1d1438', '#291c4a', '#37275e', '#483474', '#5d468c'], dirt: ['#4a2f80', '#6440a4', '#8455c8', '#a872e8'], tiles: ['#4a4470', '#575080', '#655d90', '#756ca0', '#887eb4'], joint: '#221840', jointG: '#8a55d0', lit: '#b8a8e0', moss: ['#6440a4', '#a872e8'], gold: ['#8a2f7c', '#d0509c', '#ffa0cc'], teal: ['#160f34', '#2a1a58', '#432a80'], petals: ['#e0a0ff', '#8c7af0', '#ff8cc4', '#c4b4ff'],
     tree: 'crystal', leaf: ['#a872e8', '#d0509c', '#7a78f0', '#c060e0', '#8c5ae0'], bark: '#2f2450', bush: ['#5d468c', '#8a3f9c', '#4a3f90'], rock: '#54487c', cap: '#a872e8', stone: '#7d72a8', ivy: '#a872e8', vort: ['#0c0620', '#3a1660', '#8a30b0', '#e070e0', '#ffe4ff'], air: ['#f0c4ff', '#a872e8', '#6a5ae0'], wind: [0, 12] },
+  swamp: { back: '#1f3a34', grass: ['#24443a', '#33593f', '#487046', '#62874c', '#829e58'], dirt: ['#3a4a3a', '#54603f', '#6e7446', '#8c8a52'], tiles: ['#6a7466', '#788270', '#87907a', '#979e86', '#a9ae94'], joint: '#38453f', jointG: '#5a8a3a', lit: '#cdd2a8', moss: ['#5a8a3a', '#86ac48'], gold: ['#7a3f6a', '#b05a92', '#e89ac4'], teal: ['#2a3f2c', '#4a6a34', '#84a03c'], petals: ['#e8f0a0', '#e07a9a', '#c0d860', '#9a7ac8'],
+    tree: 'fungus', leaf: ['#d0586a', '#8a5ab0', '#d98a4a', '#5a9a8a', '#b84a7a'], bark: '#d8ccb0', bush: ['#5f8a3f', '#8a9a48', '#3f6f4a'], rock: '#6f7a68', cap: '#7aa048', stone: '#8f9882', ivy: '#5f9a3f', vort: ['#142a1c', '#2f5a2c', '#6a9a34', '#c0e04a', '#fbffd0'], air: ['#f0ffa0', '#b8e04a', '#7ab83f'], wind: [3, 7] },
+  sky: { back: '#6fa8e0', grass: ['#9cc8f0', '#bcdcf8', '#d8ecfc', '#eef7ff', '#ffffff'], dirt: ['#e0a848', '#f0c060', '#f8d888', '#fff0b8'], tiles: ['#c8c4e0', '#d6d2ea', '#e2dff2', '#eeecf8', '#fbfaff'], joint: '#8f8ac0', jointG: '#e8c060', lit: '#ffffff', moss: ['#e8c060', '#f8e0a0'], gold: ['#c07a2a', '#f0b040', '#fff0a0'], teal: ['#3f5cb0', '#5a80d8', '#86acf0'], petals: ['#fff0b8', '#f8b8c8', '#ffffff', '#b8d0ff'],
+    tree: 'cloud', leaf: ['#ffffff', '#f4ecff', '#fff4dc', '#e4f2ff', '#fbe6ee'], bark: '#e8c878', bush: ['#ffffff', '#dcecff', '#fff0d0'], rock: '#b8b4dc', cap: '#ffe9a0', stone: '#e4e0f4', ivy: '#f0c860', vort: ['#2f4a9c', '#5a84d8', '#9cc4f8', '#ffe88a', '#ffffff'], air: ['#ffffff', '#fff0a8', '#c8e0ff'], wind: [34, 4] },
 };
 
 function paintGround(T) {
@@ -97,6 +101,15 @@ function paintTree(leaf, seed, T) {
   }
   if (T.tree === 'crystal') {
     for (let i = 0; i < 7; i++) { const a = i * 2.4 + seed, d = i ? 9 : 0, h = i ? r(i, 24, 48) : r(9, 64, 84), l = i ? .32 : .04; const p = [Math.cos(a) * d, 0, Math.sin(a) * d * .7], q = [p[0] + Math.cos(a) * h * l, h, p[2]]; R.limb(p, mix3(p, q, .72), i ? 5 : 8, i ? 4.4 : 7, i % 2 ? m : ramp(T.leaf[(seed + i) % 5]), i + 1); R.limb(mix3(p, q, .72), q, i ? 4.4 : 7, .5, i % 2 ? m : ramp(T.leaf[(seed + i) % 5]), i + 1); }
+    return snap();
+  }
+  if (T.tree === 'fungus') { // a giant toadstool with two young ones
+    const cap = (x, h, w, id) => { R.path([[x, 0, 0], [x + r(id, -3, 3), h * .5, 0], [x, h, 0]], w * .3, w * .2, bark, id); R.ell([x, h + w * .15, 0], I, [w, w * .55, w], q => q[1] < -.25 ? bark : Math.sin(q[0] * 7 + seed) * Math.sin(q[2] * 7) > .45 ? ramp('#fff0d8') : m, id + 1); };
+    cap(0, r(3, 54, 78), r(4, 24, 32), 1); cap(r(5, 16, 22), r(6, 18, 28), 11, 4); cap(-r(7, 14, 20), r(8, 10, 18), 8, 7); return snap();
+  }
+  if (T.tree === 'cloud') { // a gilded post holding up a bank of cloud
+    R.limb([0, 0, 0], [0, 36, 0], 3.4, 2.4, bark, 1); R.ball([0, 3, 0], 6, bark, 2);
+    for (let i = 0; i < 13; i++) { const a = i * 2.4, d = 4 + (i % 5) * 5.6; R.ell([Math.cos(a) * d * 1.3, 50 + r(i + 5, -5, 13) - d * .3, Math.sin(a) * d * .7], I, [r(i + 30, 11, 16), r(i + 60, 8, 12), 11], i % 4 ? m : ramp(T.leaf[(seed + i) % 5]), 3); }
     return snap();
   }
   R.path([[0, 0, 0], [r(1, -3, 3), 22, 0], [r(2, -6, 6), 46, 0]], 6.5, 4, bark, 1);
