@@ -103,7 +103,7 @@ function recruit(f) {
   from = f; open('#recruit'); $('#drawn').innerHTML = ''; $('#drawn').className = ''; const { odds, refund, price } = META.RECRUIT;
   $('#odds').innerHTML = [6, 5, 4].map(r => `<li class="r${r}"><b>${STAR(r)}</b> ${odds[r]}%</li>`).join('');
   $('#rules').textContent = `Mỗi nhân vật cùng số sao có tỉ lệ như nhau. Lượt 10 chắc chắn có ít nhất một nhân vật 5 sao trở lên. Trùng nhân vật thì nhân vật đó lên 1 cấp, nếu đã cấp ${META.MAX} thì hoàn ${refund[4]}, ${refund[5]} hoặc ${refund[6]} vàng theo số sao.`;
-  $('#draw1').innerHTML = `Chiêu mộ 1<span>${num(price)} vàng</span>`; $('#draw10').innerHTML = `Chiêu mộ 10<span>${num(price * 10)} vàng</span>`; purse();
+  $('#draw1').innerHTML = `Chiêu mộ 1<span>${num(price)} vàng</span>`; $('#draw10').innerHTML = `Chiêu mộ 10<span>${num(price * 10)} vàng</span>`; purse(); offerOn('free_gold');
 }
 function purse() {
   const { price, sure } = META.RECRUIT, g = META.s.gold; document.querySelectorAll('.gold').forEach(e => { e.textContent = `${num(g)} vàng`; });
@@ -118,6 +118,21 @@ function draw(n) {
 function skip() { clearTimeout(reveal); $('#drawn').className = 'done'; $('#skip').hidden = true; }
 $('#draw1').onclick = () => draw(1); $('#draw10').onclick = () => draw(10); $('#skip').onclick = $('#drawn').onclick = skip;
 $('#call').onclick = () => recruit('home'); $('#call2').onclick = () => recruit('team'); $('#recruit .back').onclick = () => from === 'team' ? team() : home();
+
+// ---------- rewards for watching an ad: always the player's choice, and only when an ad is there ----------
+const OFFERS = { double_gold: ['#double', '#doubleNote', '#result', () => META.extra, () => META.doubleGold()], free_gold: ['#free', '#freeNote', '#recruit', () => META.freeLeft > 0 && META.FREE.gold, () => META.freeGold()] };
+function offers() {
+  for (const p in OFFERS) { const [b, , , worth] = OFFERS[p], g = worth(); $(b).hidden = !(g && ADS.ready(p)); if (g) $(b).innerHTML = `Nhận ${p === 'double_gold' ? 'thêm ' : ''}${num(g)} vàng<span>Xem một quảng cáo${p === 'free_gold' ? ` · còn ${META.freeLeft} lần hôm nay` : ''}</span>`; }
+}
+function offerOn(p) { $(OFFERS[p][1]).textContent = ''; if (OFFERS[p][3]()) ADS.prepare(p); else offers(); }
+ADS.onchange = offers;
+for (const p in OFFERS) { const [b, note_, screen, worth, pay] = OFFERS[p];
+  $(b).onclick = async () => {
+    const r = await ADS.show(p), g = r === 'viewed' ? pay() : 0; if (g) { G.cheer(); purse(); if (p === 'double_gold') $('#resGold').textContent = `+${num(g * 2)} vàng`; }
+    $(note_).textContent = g ? `Đã nhận ${num(g)} vàng` : r === 'dismissed' ? 'Chưa xem hết quảng cáo nên chưa nhận vàng' : 'Lúc này chưa có quảng cáo';
+    if (!$(screen).hidden) { if (worth() && r !== 'none') ADS.prepare(p); else offers(); $(p === 'free_gold' ? '#draw1' : '#again').focus({ preventScroll: true }); }
+  };
+}
 
 // ---------- team select ----------
 function pick(p) { pending = p; team(); }
@@ -169,6 +184,7 @@ $('#load').onclick = () => { if (META.load($('#code').value)) { picked = null; t
 
 // ---------- result ----------
 function versusResult(r) { // trials and duels
+  $('#double').hidden = true; $('#doubleNote').textContent = '';
   open('#result'); const { run, win } = r, boss = run.mode === 'trial', next_ = win && (boss ? run.tier < 2 && { ...run.pend, t: run.tier + 1 } : run.rung >= 0 && run.rung + 1 < META.LADDER.length && { ...run.pend, i: run.rung + 1 });
   $('#resTitle').textContent = win ? (boss ? `Hạ ${run.name}` : `Thắng ${run.name}`) : 'Cả đội gục ngã'; $('#resGold').textContent = r.gold ? `+${num(r.gold)} vàng` : '';
   $('#resNote').textContent = win ? (boss ? `Thời gian ${META.clock(r.time)}${r.record ? ', kỷ lục mới' : ''}. ${r.first ? 'Thưởng hạ lần đầu.' : `Tốt nhất ${META.clock(META.best(run.region, run.tier))}.`}` : r.first ? 'Thưởng thắng lần đầu.' : 'Trận này không có vàng.') : 'Nâng cấp nhân vật hoặc đổi đội rồi thử lại.';
@@ -185,6 +201,7 @@ function result(r) {
   const more = win && run.n < META.STAGES; $('#again').textContent = more ? `Sang màn ${stageName(run.n + 1)}` : win ? 'Xem bản đồ' : 'Đánh lại';
   $('#again').onclick = () => { if (win && !more) return map(); G.begin(st ? META.stage(win ? run.n + 1 : run.n) : { mode: 'endless', from: run.from }); };
   $('#toTeam').onclick = () => pick(st ? { mode: 'stage', n: more ? run.n + 1 : run.n } : { mode: 'endless', from: run.from }); $('#again').focus();
+  $('#double').hidden = true; $('#doubleNote').textContent = ''; if (win && st) offerOn('double_gold');
 }
 $('#toHome').onclick = () => home();
 

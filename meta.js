@@ -24,12 +24,16 @@ const cost = l => Math.round(20 + 6 * l ** 1.25);              // gold to go fro
 const stageLevel = n => Math.round(1 + (n - 1) * 1.45), waveLevel = w => Math.round(1 + (w - 1) * 1.1);
 const stageGold = n => 200 + 60 * (n - 1) + (n % PER ? 0 : 200), waveGold = w => 40 + 12 * w + (w % 10 ? 0 : 20 * w);
 
-const blank = () => ({ v: 1, gold: 0, heroes: Object.fromEntries(START.map(id => [id, 1])), team: [...START], stage: 0, best: 0, trials: {}, duel: 0, pity: 0 });
+// Gold for watching an ad on the recruit screen. The day only ever moves forward, so setting the clock back brings nothing.
+const FREE = { gold: 300, times: 3 }, today = () => { const d = new Date; return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
+let extra = 0; // what the last stage paid, until it has been doubled once
+const blank = () => ({ v: 1, gold: 0, heroes: Object.fromEntries(START.map(id => [id, 1])), team: [...START], stage: 0, best: 0, trials: {}, duel: 0, pity: 0, ads: { day: 0, n: 0 } });
 // anything read back is checked, so an old or damaged save can never break the game
 function clean(d) {
   const s = blank(); if (!d || typeof d !== 'object') return s;
   const int = (v, a, b) => Math.min(b, Math.max(a, Math.floor(+v) || a));
   s.gold = int(d.gold, 0, 1e9); s.stage = int(d.stage, 0, STAGES); s.best = int(d.best, 0, 1e6);
+  if (d.ads && typeof d.ads === 'object') s.ads = { day: int(d.ads.day, 0, today() + 7), n: int(d.ads.n, 0, FREE.times) };
   s.pity = int(d.pity, 0, RECRUIT.sure - 1); s.duel = int(d.duel, 0, LADDER.length); for (const { id } of REGIONS) { const t = d.trials && Object.hasOwn(d.trials, id) && d.trials[id]; if (Array.isArray(t)) s.trials[id] = TIERS.map((_, i) => Math.min(35999, Math.max(0, Math.round(+t[i]) || 0))); }
   for (const id in d.heroes || {}) if (Object.hasOwn(HEROES, id)) s.heroes[id] = int(d.heroes[id], 1, MAX);
   if (Array.isArray(d.team)) { const t = [...new Set(d.team)].filter(id => Object.hasOwn(s.heroes, id)).slice(0, 4); if (t.length) s.team = t; }
@@ -120,7 +124,10 @@ window.META = {
   quote(id, n) { let l = this.level(id), g = 0, k = 0; while (k < n && l < MAX && g + cost(l) <= S_.gold) { g += cost(l); l++; k++; } return { levels: k, gold: g }; },
   upgrade(id, n) { const q = this.quote(id, n); if (!this.has(id) || !q.levels) return 0; S_.gold -= q.gold; S_.heroes[id] += q.levels; save(); return q.levels; },
   toggle(id) { const t = S_.team, i = t.indexOf(id); if (i >= 0) { if (t.length < 2) return 'Đội cần ít nhất một người'; t.splice(i, 1); } else { if (!this.has(id)) return ''; if (t.length >= 4) return 'Đội đã đủ 4 người, hãy bỏ bớt một người'; t.push(id); } save(); return ''; },
-  winStage(n) { const first = n > S_.stage, gold = stageGold(n) * (first ? 2 : 1), joined = []; S_.gold += gold; if (first) { S_.stage = n; if (GIFTS[n] && give(GIFTS[n])) joined.push(GIFTS[n]); } save(); return { first, gold, joined }; },
+  FREE, get freeLeft() { return today() > S_.ads.day ? FREE.times : FREE.times - S_.ads.n; },
+  freeGold() { if (this.freeLeft < 1) return 0; if (today() > S_.ads.day) S_.ads = { day: today(), n: 0 }; S_.ads.n++; S_.gold += FREE.gold; save(); return FREE.gold; },
+  get extra() { return extra; }, doubleGold() { const g = extra; extra = 0; if (g) { S_.gold += g; save(); } return g; },
+  winStage(n) { const first = n > S_.stage, gold = stageGold(n) * (first ? 2 : 1), joined = []; S_.gold += gold; extra = gold; if (first) { S_.stage = n; if (GIFTS[n] && give(GIFTS[n])) joined.push(GIFTS[n]); } save(); return { first, gold, joined }; },
   winWave(w) { const gold = waveGold(w), joined = []; S_.gold += gold; S_.best = Math.max(S_.best, w); if (WAVE_GIFTS[w] && give(WAVE_GIFTS[w])) joined.push(WAVE_GIFTS[w]); save(); return { gold, joined }; },
   code: () => btoa(JSON.stringify(S_)), load(c) { try { const d = JSON.parse(atob(c.trim())); if (d.v !== 1 || !d.heroes) return false; S_ = clean(d); save(); return true; } catch { return false; } },
   wipe() { S_ = blank(); save(); },

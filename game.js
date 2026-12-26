@@ -635,6 +635,8 @@ G.step = dt => {
 };
 // the next frame is booked first, so one bad frame can never stop the game
 function loop(t) { requestAnimationFrame(loop); G.step((t - last) / 1000 || 0); last = t; draw(); if (!G.demo) hud(); else UI.frame(); }
+// an ad is on screen: everything stands still and is silent
+G.rest = on => { G.paused = on; try { if (on) ac?.suspend(); else ac?.resume(); } catch { } }; G.muted = () => muted; G.cheer = () => { const d = G.demo; G.demo = false; SFX.coin(); G.demo = d; };
 // what monsters in beasts.js may use
 const ACT = { G, DT, FEEL, SFX, ROAM, fwd, yawTo, dist, hero, alive, zone, burst, bit, quake, lob, heave, hurtHero, strike, later, makeFoe, bolt, world: () => world };
 Object.assign(G, { draw, begin, swap, paint, tickRig, play, bust, rigged, enter, attract, pause, press: k => { hero().buf = { k, t: G.time }; } });
