@@ -7,6 +7,7 @@ const FEEL = {
   run: 1.22, attack: 1.2, dodge: 1.1, cancel: .9,        // hero: running, clip speed, how early the next move may cut in
   stop: 1.5, push: 1.3, shake: 1.5,                      // impact: freeze on hit, knockback, screen shake
   foeSpeed: 1.2, foeWind: .72, foeRest: .45, foeDmg: 1.7, foeHp: 1.3, atOnce: 4,
+  swapGuard: 4,                                          // seconds before swapping in protects from hits again
   bossSpeed: 1.25, bossHp: 1.6, bossRest: .6, bossRage: 1.2, bossPoise: 700,
 };
 let vw = 400, vh = 300, zoom = 3, world;
@@ -100,7 +101,7 @@ function finish(win) { const run = G.run, res = { run, win, ...(win ? META.winSt
 let sayT; function say(s, t = 1, side) { const e = $('#say'); e.textContent = s; e.classList.toggle('side', !!side); e.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => e.classList.remove('on'), t * 1000); }
 
 function reset(demo) {
-  Object.assign(G, { demo, foes: [], bits: [], shots: [], eshots: [], zones: [], solids: [], ribbons: [], ghosts: [], nums: [], later: [], cur: 0, wave: 0, paid: 0, won: 0, paused: false, flash: 0, combo: 0, over: false, next: demo ? .2 : .9, stop: 0, slow: 0, cut: 0 });
+  Object.assign(G, { demo, foes: [], bits: [], shots: [], eshots: [], zones: [], solids: [], ribbons: [], ghosts: [], nums: [], later: [], cur: 0, wave: 0, paid: 0, won: 0, paused: false, flash: 0, combo: 0, over: false, guardAt: 0, next: demo ? .2 : .9, stop: 0, slow: 0, cut: 0 });
   G.heroes = META.s.team.map(makeHero); G.heroes.forEach(h => { h.z = h.pz = 40; });
   buildHud(); document.body.classList.toggle('demo', demo);
 }
@@ -262,7 +263,9 @@ function act(h, mv) {
 }
 function swap(i, force) {
   const a = hero(), b = G.heroes[i]; if (!b || i === G.cur || b.hp <= 0 || (!force && (G.demo ? 0 : a.kind === 'ult' && a.anim) || G.over)) return;
-  Object.assign(b, { x: a.x, z: a.z, y: 0, px: a.x, pz: a.z, py: 0, yaw: a.yaw, anim: null, pose: { ...b.kit.stance }, inv: .5, vx: 0, vz: 0, stun: 0, buf: null, lag: [0, 0, 0] }); for (const c of Object.values(b.ch)) c.p = null;
+  // Swapping protects only once per swapGuard; otherwise tapping 1-4 quickly would make the team immortal.
+  const guard = force || G.time >= G.guardAt; if (guard) G.guardAt = G.time + FEEL.swapGuard;
+  Object.assign(b, { x: a.x, z: a.z, y: 0, px: a.x, pz: a.z, py: 0, yaw: a.yaw, anim: null, pose: { ...b.kit.stance }, inv: guard ? .5 : Math.max(0, a.inv), vx: 0, vz: 0, stun: 0, buf: null, lag: [0, 0, 0] }); for (const c of Object.values(b.ch)) c.p = null;
   a.anim = null; G.cur = i; tickRig(b);
   zone({ kind: 'ring', x: b.x, z: b.z, r0: 4, r1: 44, th: 6, c: b.kit.fx[1], life: .3 }); burst(b.x, 16, b.z, 26, 150, b.kit.fx); SFX.swap(); b.flash = .07; hud(true);
 }

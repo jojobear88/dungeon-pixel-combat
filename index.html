@@ -90,6 +90,9 @@ kbd{font:inherit;font-weight:800;background:var(--ink);color:#1a1530;padding:0 7
 #team{display:block;overflow-y:auto}#pool{padding:0 16px}#tools2{padding-right:0}#grid{overflow:visible;padding-inline:0}#card{overflow:visible;padding:0 16px 14px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:0 14px}#card>*{grid-column:2}#stage{grid-column:1;grid-row:1/5;align-self:start}#show{width:120px;height:104px;margin:0}#who{margin:0;font-size:32px}#arts,#acts,#hint{grid-column:1/-1}#stats div{grid-template-columns:76px 52px minmax(0,1fr)}
 #foot{position:sticky;bottom:0;gap:8px}#slots{flex-basis:100%}#slots>*{min-height:44px;justify-content:center}#slots span{display:none}#slots canvas{width:44px;height:44px}#start{flex:1}}
 @media(max-height:460px){.sheetlow{padding-block:14px}#home p,#home #keys{display:none}#party button:not(.on) b{display:none}#party button:not(.on){grid-template-columns:34px 60px}#party button:not(.on) canvas{width:34px;height:34px}#team{display:block;overflow-y:auto}#grid,#card{overflow:visible}#foot{position:sticky;bottom:0}}
+/* Netlify's free plan pins a 197x64 badge to the bottom-right corner. While it is on the page, the controls sit above it. */
+body:has(#nl-badge-frame) #skills{bottom:68px}body:has(#nl-badge-frame) .sheetlow{padding-bottom:68px}body:has(#nl-badge-frame) #foot{padding-bottom:68px}
+@media(max-width:640px){body:has(#nl-badge-frame) #boss{bottom:212px}}
 </style>
 </head>
 <body>
